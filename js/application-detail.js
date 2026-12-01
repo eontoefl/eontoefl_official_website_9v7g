@@ -1450,8 +1450,7 @@ function getAgreementSection(app) {
             <div style="font-size: 14px; font-weight: 700; color: #5b4a7d; margin-bottom: 8px;">안내드린 일정은 ${assuranceWindowLabel} 동안 유지돼요</div>
             <div style="font-size: 13px; color: #5b4a7d; line-height: 1.8;">
                 지금 보신 프로그램·가격·시작일은 ${assuranceDeadlineLabel ? `<strong>${assuranceDeadlineLabel}</strong>까지` : '안내드린 기한까지'} 그대로 확정할 수 있어요.<br>
-                안내드린 시작일과 일정은 지금 상황을 기준으로 짜드린 것이라,<br>
-                이 시간이 지나면 시작일부터 다시 확인한 뒤 진행하게 돼요.
+                이 시간이 지나면 남은 기간이 줄어서, 목표 점수까지 갈 수 있는지 다시 승인을 받으셔야 해요.
                 ${assuranceShowStartLine ? `<div style="margin-top: 10px; font-weight: 600;">지금 동의하시면 ${assuranceStartLabel} 시작이 확정돼요.</div>` : ''}
             </div>
         </div>
@@ -1581,7 +1580,7 @@ function renderResumeBlock(stage, isResumePending) {
            이어서 진행하고 싶으시면 아래로 요청을 남겨주세요. 확인하고 다시 열어드릴게요.<br>
            <span style="color: #8a7aa8;">(시작일은 다음 일요일로 조정될 수 있어요.)</span>`
         : `동의 기한이 지났어요.<br>
-           안내드린 프로그램·가격·시작일은 그 기한 안에서만 그대로 보장돼요. 시간이 지난 지금은, 그때 상황에 맞춰 짜드린 일정이라 지금도 맞는지 제가 한 번 더 확인해야 해요.<br>
+           안내드린 프로그램·가격·시작일은 그 기한 안에서만 그대로 보장돼요. 시간이 지난 지금은 남은 기간이 줄어서, 목표 점수까지 갈 수 있는지 다시 승인을 받으셔야 해요.<br>
            이어서 진행하고 싶으시면 아래로 요청을 남겨주세요. 제가 확인하고 다시 열어드릴게요.<br>
            <span style="color: #8a7aa8;">(시작일은 다음 일요일로 조정될 수 있어요.)</span>`;
 
