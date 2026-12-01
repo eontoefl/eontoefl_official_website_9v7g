@@ -835,10 +835,16 @@
   // 자리마다 0~9 띠를 세로로 굴리는 계수기
   function build(n){ el.innerHTML=''; el.classList.add('odo'); el.dataset.v = n; el.setAttribute('aria-label', n.toLocaleString('ko-KR')); String(n.toLocaleString('ko-KR')).split('').forEach(ch=>{ const s=document.createElement('span'); if(/\d/.test(ch)){ s.className='odo-d'; const strip=document.createElement('span'); strip.className='odo-s'; strip.setAttribute('aria-hidden','true'); strip.innerHTML=[0,1,2,3,4,5,6,7,8,9].map(x=>'<span>'+x+'</span>').join(''); strip.style.transform='translateY(-'+ch+'0%)'; s.appendChild(strip);} else { s.className='odo-c'; s.textContent=ch; s.setAttribute('aria-hidden','true'); } el.appendChild(s); }); const sr=document.createElement('span'); sr.className='odo-sr'; sr.textContent=n.toLocaleString('ko-KR'); el.appendChild(sr); }
   function show(n){ const cur = Number(el.dataset.v||-1); const str = n.toLocaleString('ko-KR'); if (cur<0 || String(cur.toLocaleString('ko-KR')).length!==str.length) { build(n); return; } const ds = el.querySelectorAll('.odo-d .odo-s'); const digits = str.replace(/\D/g,''); ds.forEach((s,i)=>{ s.style.transform='translateY(-'+digits[i]+'0%)'; }); el.dataset.v = n; el.setAttribute('aria-label', str); const sr=el.querySelector('.odo-sr'); if(sr) sr.textContent=str; }
-  async function count(){ const all = async t => { let a=[]; for (let o=0;o<50000;o+=1000){ const r = await (await fetch(url+'/rest/v1/'+t+'?select=user_id,week,day,completed_at,created_at&offset='+o+'&limit=1000',{headers:H})).json(); if(!Array.isArray(r)) break; a=a.concat(r); if(r.length<1000) break; } return a; };
-    const rows = (await all('study_results_v3')).concat(await all('aus_study_results')); const first = {}; rows.forEach(r=>{ const k=r.user_id+'|'+r.week+'|'+r.day, t=r.completed_at||r.created_at; if(!first[k]||t<first[k]) first[k]=t; });
-    const keys = Object.keys(first), today = kst(Date.now()); const todayNew = keys.filter(k=>kst(first[k])===today).length;
-    const tu = new Set(rows.filter(r=>kst(r.completed_at||r.created_at)===today).map(r=>r.user_id)).size; const wu = new Set(rows.filter(r=>Date.now()-new Date(r.completed_at||r.created_at).getTime()<7*864e5).map(r=>r.user_id)).size;
+  // 처음 한 번만 전체 기록을 받고, 그 뒤에는 마지막으로 본 시각 이후에 들어온 기록만 받음
+  const first = {}; let lastSeen = null;
+  const kst2 = kst;
+  async function pull(t, since){ let a=[]; for (let o=0;o<50000;o+=1000){ const q = url+'/rest/v1/'+t+'?select=user_id,week,day,completed_at,created_at'+(since?'&created_at=gt.'+encodeURIComponent(since):'')+'&order=created_at.asc&offset='+o+'&limit=1000'; const r = await (await fetch(q,{headers:H})).json(); if(!Array.isArray(r)) break; a=a.concat(r); if(r.length<1000) break; } return a; }
+  const recent = [];
+  async function count(){ const rows = (await pull('study_results_v3', lastSeen)).concat(await pull('aus_study_results', lastSeen));
+    rows.forEach(r=>{ const k=r.user_id+'|'+r.week+'|'+r.day, t=r.completed_at||r.created_at; if(!first[k]||t<first[k]) first[k]=t; if(r.created_at && (!lastSeen || r.created_at>lastSeen)) lastSeen=r.created_at; if (Date.now()-new Date(t).getTime()<7*864e5) recent.push({u:r.user_id,t}); });
+    const keys = Object.keys(first), today = kst2(Date.now()); const todayNew = keys.filter(k=>kst2(first[k])===today).length;
+    const live = recent.filter(x=>Date.now()-new Date(x.t).getTime()<7*864e5);
+    const tu = new Set(live.filter(x=>kst2(x.t)===today).map(x=>x.u)).size, wu = new Set(live.map(x=>x.u)).size;
     return {total: OLD+keys.length, todayNew, tu, wu}; }
   function tickTo(from, to){ let v = from; show(v); const step = () => { if (v>=to) return; v++; show(v); setTimeout(step, 650); }; setTimeout(step, 700); }
   (async () => { try { const c = await count(); document.getElementById('liveToday').innerHTML = '<i></i>' + (c.tu>0 ? '오늘 '+c.tu+'명이 인증했어요' : '최근 7일 동안 '+c.wu+'명이 인증했어요');
