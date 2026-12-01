@@ -1079,8 +1079,8 @@ function getAnalysisSection(app) {
     // 상태별 표제 (톤: 합격=초록, 조건부=주황, 불합격=코랄. 선/큰 배너 대신 아이콘 타일 + 한 줄)
     const statusInfo = {
         '승인':       { title: '합격 · 승인되었습니다', icon: 'fa-circle-check', accent: '#2f855a', tile: '#dcf0e3' },
-        '조건부승인': { title: '조건부 합격',           icon: 'fa-circle-exclamation', accent: '#b45309', tile: '#fbecd2' },
-        '거부':       { title: '불합격',               icon: 'fa-circle-xmark', accent: '#a53b22', tile: '#f6ddd6' }
+        '조건부승인': { title: '조건부 승인',           icon: 'fa-circle-exclamation', accent: '#b45309', tile: '#fbecd2' },
+        '거부':       { title: '승인불가',             icon: 'fa-circle-xmark', accent: '#a53b22', tile: '#f6ddd6' }
     };
     const status = statusInfo[app.analysis_status] || statusInfo['승인'];
 
@@ -1306,11 +1306,11 @@ function getAnalysisSection(app) {
             <div class="s2-verdict-tile" style="background: #ffffff; margin: 0 auto 16px;">
                 <i class="fas fa-seedling" style="color: #7c68a8; font-size: 20px;"></i>
             </div>
-            <div style="font-size: 18px; font-weight: 700; color: #3b2d5c; letter-spacing: -0.01em; margin-bottom: 10px;">포기하지 마세요</div>
+            <div style="font-size: 18px; font-weight: 700; color: #3b2d5c; letter-spacing: -0.01em; margin-bottom: 10px;">이번에는 함께하지 않는 게 맞다고 봤어요</div>
             <p style="font-size: 14px; color: #5b4a72; line-height: 1.9; margin: 0 auto; max-width: 460px;">
-                지금은 아니지만, 토플은 준비된 만큼 반드시 오릅니다.<br>
-                분석에서 짚어드린 부분을 채우고 다시 도전해 주세요.<br>
-                언제든 응원하겠습니다.
+                이유는 위 개별분석에 그대로 적어 두었어요.<br>
+                그 부분을 채우신 뒤에는 다시 신청서를 보내 주셔도 돼요.<br>
+                그 전까지는 입문서로 먼저 시작해 보세요.
             </p>
         </div>
         ` : ''}
@@ -1323,9 +1323,9 @@ function getAnalysisSection(app) {
                     <i class="fas fa-comment-dots" style="color: #b58a2e; font-size: 18px;"></i>
                 </div>
                 <div style="flex: 1;">
-                    <div style="font-size: 16px; font-weight: 700; color: #1e293b; letter-spacing: -0.01em; margin-bottom: 8px;">카톡 한 번 부탁드려요</div>
+                    <div style="font-size: 16px; font-weight: 700; color: #1e293b; letter-spacing: -0.01em; margin-bottom: 8px;">제가 여쭤본 것, 카톡으로 답해 주세요</div>
                     <p style="font-size: 14px; color: #64748b; line-height: 1.8; margin: 0 0 18px 0;">
-                        위 개별분석을 보시면 아시겠지만, 함께 조금 더 이야기 나눠보면 좋을 부분이 있어요.<br>분석에서 제가 여쭤본 내용에 대해서 카카오톡으로 답변 주시면, 그 내용을 바탕으로 프로그램과 일정을 다시 상담하면서 맞춰보도록 해요!<br><span style="color: #94a3b8; font-size: 13px;">(카카오톡 채널 특성상 제가 먼저 카톡을 보낼 수 없어서ㅠ 꼭 카톡 부탁드려요!)</span>
+                        개별분석에 제가 여쭤본 내용이 있어요.<br>카카오톡으로 답을 보내 주시면, 그 답을 보고 프로그램과 일정을 다시 맞춰 드릴게요.<br><span style="color: #94a3b8; font-size: 13px;">(카카오톡 채널은 제가 먼저 메시지를 보낼 수 없어서, 먼저 보내 주셔야 이어서 이야기할 수 있어요.)</span>
                     </p>
                     <a href="http://pf.kakao.com/_FWxcZC/chat" target="_blank" rel="noopener noreferrer"
                        style="display: inline-flex; align-items: center; gap: 7px; padding: 11px 20px; background: #f3eccf; color: #7a5f1e; border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration: none;">
@@ -1401,7 +1401,7 @@ function getAgreementSection(app) {
     const analysisTimestamp = app.analysis_first_saved_at || app.analysis_saved_at;
 
     // 안내 문구(⑫, 두 유형 공통): 기간만 다르다
-    const guideText = `개별분석 결과를 확인하신 후, <strong>${windowLabel} 이내</strong>에 동의해주세요.`;
+    const guideText = `분석을 다 읽어 보시고, 이 일정이 맞을 때만 동의해 주세요.`;
 
     // 동의 대상 요약: 학생이 "무엇에 동의하는지"를 폼 바로 위에서 다시 보여준다.
     // (프로그램·가격 카드가 한참 위에 있어 스크롤 없이 확인하도록)
@@ -1460,7 +1460,7 @@ function getAgreementSection(app) {
     // 증거 한 줄: 결제가 가장 마지막에 일어난다는 안심 문구(일반/프로모션 공통, 텍스트만).
     const evidenceLine = `
         <div style="font-size: 13px; color: #64748b; line-height: 1.8; margin-bottom: 16px; text-align: center;">
-            2019년부터 약 2,000명을 유료로 가르치며 다듬어온 과정이에요.<br>
+            2019년부터 수백 명의 수강생과 다듬어 온 과정이에요.<br>
             결제는 계약서까지 모두 확인한 뒤 가장 마지막에 진행돼요.
         </div>
     `;
@@ -1474,7 +1474,7 @@ function getAgreementSection(app) {
     // 남은 시간 뱃지: 만료/임박이면 코랄, 평상시 라벤더. 큰 노란 박스 대신 폼 헤더 옆 작은 칩.
     let timerChipBg, timerChipColor;
     if (chipExpired) { timerChipBg = '#f6ddd6'; timerChipColor = '#a53b22'; }
-    else if (chipUrgent) { timerChipBg = '#fbecd2'; timerChipColor = '#b45309'; }
+    else if (chipUrgent) { timerChipBg = '#ece4f2'; timerChipColor = '#5b4a7d'; } // 임박해도 경고색 없이 평소 색(대표 2026-12-01)
     else { timerChipBg = '#ece4f2'; timerChipColor = '#5b4a7d'; }
 
     // 동의 기한을 절대 일시로 고정 표기(초시계 없음). label이 없으면 칩 자체를 숨긴다.
@@ -1488,7 +1488,7 @@ function getAgreementSection(app) {
     // 만료/임박 안내 한 줄 (id 유지 — 카운트다운 로직이 갱신)
     const deadlineMsg = chipExpired
         ? `<div id="analysisCountdownMsg" style="font-size: 13px; color: #a53b22; font-weight: 600; margin-top: 4px;"><i class="fas fa-triangle-exclamation"></i> 시간이 초과되었습니다. 관리자에게 문의해주세요.</div>`
-        : (chipUrgent ? `<div id="analysisCountdownMsg" style="font-size: 13px; color: #b45309; font-weight: 600; margin-top: 4px;"><i class="fas fa-circle-exclamation"></i> 동의 기한이 얼마 남지 않았습니다!</div>` : `<div id="analysisCountdownMsg"></div>`);
+        : (chipUrgent ? `<div id="analysisCountdownMsg" style="font-size: 13px; color: #5b4a7d; font-weight: 500; margin-top: 4px;">기한이 지나면 남은 기간이 줄어서, 목표 점수까지 갈 수 있는지 다시 봐야 해요.</div>` : `<div id="analysisCountdownMsg"></div>`);
 
     // 만료(chipExpired) → 체크박스+제출버튼 대신 '이어서 진행 요청' 블록(Step 5a).
     // 만료 && 미요청 → 재개 요청 블록 / 만료 && 요청됨 → '확인 중'.
