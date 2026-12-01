@@ -30,6 +30,31 @@
     <!-- Custom CSS -->
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/page-layout.css">
+<style id="atrasan-main">
+/* 2026-12 메인 아트라상식 개편 */
+
+  .hero-sub-a{font-size:17px;color:var(--text-light,#64748b);margin:18px 0 6px}.hero-id-a{font-size:15px;font-weight:700;color:#9480c5;margin:0}
+  .a-stats{padding:36px 0;border-bottom:1px solid #f1f5f9;background:#fff}.a-stats-row{display:flex;justify-content:space-around;text-align:center}.a-stats-row b{display:block;font-size:34px;font-weight:800;color:#1e293b}.a-stats-row span{font-size:14px;color:#64748b}
+  .a-how{padding:70px 0;background:#fff}.a-how-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;margin-top:24px}.a-how-cards{display:grid;gap:12px}
+  .a-card{border:1px solid #ece8f6;border-radius:12px;padding:16px 18px;background:#fff}.a-card i{font-style:normal;font-weight:800;color:#9480c5;display:block;font-size:14px}.a-card b{display:block;font-size:17px;margin:2px 0 4px;color:#1e293b}.a-card span{display:block;font-size:14.5px;color:#475569;line-height:1.65}
+  .a-how-img img{width:100%;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.08)}.a-more{margin-top:20px}.a-more a{color:#9480c5;font-weight:600;text-decoration:none;font-size:15px}
+  .a-tabs-sec{padding:70px 0;background:var(--bg-gray,#f8fafc)}.a-tabs{display:flex;gap:28px;border-bottom:1px solid #e2e8f0;margin-bottom:30px}.a-tabs button{background:none;border:0;padding:10px 2px;font-size:17px;font-weight:700;color:#94a3b8;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;font-family:inherit}.a-tabs button.on{color:#1e293b;border-bottom-color:#9480c5}
+  .a-panel{display:none}.a-panel.on{display:block}.a-sub{color:#64748b;font-size:15px;margin:8px 0 0}.a-read{display:block;margin-top:10px;font-size:13px;font-weight:700;color:#9480c5}.a-go{display:inline-block;margin-top:6px;font-size:12.5px;font-weight:700;color:#9480c5}
+  @media (max-width:768px){.a-how-grid{grid-template-columns:1fr}.a-stats-row b{font-size:24px}.a-stats-row span{font-size:12px}.a-tabs{gap:18px}.a-tabs button{font-size:15px}.hero-sub-a{font-size:15px}.hero-id-a{font-size:14px}}
+
+  .a-how3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px}
+  .a-card3{background:#fff;border:1px solid #ece8f6;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .a-ph{aspect-ratio:16/10;background:#f6f4fb;overflow:hidden;border-bottom:1px solid #f1eef8}.a-ph img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+  .a-tx{padding:16px 18px 18px}.a-tx i{font-style:normal;font-weight:800;color:#9480c5;display:block;font-size:14px}.a-tx b{display:block;font-size:17px;margin:2px 0 6px;color:#1e293b}.a-tx span{display:block;font-size:14.5px;color:#475569;line-height:1.65}
+  .a-allrv{margin-top:14px;text-align:right}.a-allrv a{color:#9480c5;font-weight:700;text-decoration:none;font-size:14.5px}
+  @media (max-width:768px){.a-how3{grid-template-columns:1fr}.a-allrv{text-align:left}}
+.a-old{display:block;font-size:13px;color:#94a3b8;margin-top:2px}.a-ph img.a-fit{object-fit:cover!important;padding:0!important}
+.a-how .section-inner{max-width:1080px!important;width:calc(100% - 40px)}.a-ph{aspect-ratio:16/11}.a-ph img{object-fit:contain;object-position:center;padding:10px;box-sizing:border-box}.a-ph img.a-fit{object-fit:cover;padding:0}
+.rv-idx{margin-top:28px;border-top:1px solid #e2e8f0}.rv-row{display:grid;grid-template-columns:300px 1fr 24px;gap:24px;align-items:center;padding:22px 4px;border-bottom:1px solid #e2e8f0;text-decoration:none}.rv-row:hover{background:#f3f0fa}.rv-sit{font-size:17px;font-weight:700;color:#1e293b}.rv-q{font-size:15px;color:#334155;line-height:1.65}.rv-who{display:block;font-size:13px;color:#94a3b8;margin-top:6px}.rv-arr{color:#9480c5;font-weight:700;font-size:18px}.rv-idx+.reviews-stat{margin-top:28px}
+@media(max-width:600px){.rv-row{grid-template-columns:1fr 18px;gap:6px 10px;padding:18px 2px}.rv-sit{grid-column:1}.rv-arr{grid-column:2;grid-row:1}.rv-q{grid-column:1/3;font-size:14.5px}}
+.a-note b{font-weight:700;font-size:12.5px!important;display:inline!important}.a-note .a-ok{color:#64748b}.a-note .a-no{color:#b45309}.a-stats-row>div{display:flex;flex-direction:column;align-items:center;gap:2px}.a-stats-row em{font-style:normal;font-size:12.5px;color:#94a3b8;margin-top:6px;line-height:1.45}.a-live{display:inline-flex!important;align-items:center;gap:6px;color:#7c6bb0!important;font-weight:600}.a-live i{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.5);animation:aPulse 1.8s infinite}@keyframes aPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.5)}70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}@media(max-width:600px){.a-stats-row{gap:6px}.a-stats-row em{font-size:11px}.a-live{display:block!important;text-align:center}.a-live i{display:inline-block;vertical-align:middle;margin-right:5px}}
+.a-stats-row b span{font-size:inherit!important;color:inherit!important;font-weight:inherit}.odo{display:inline-flex!important;justify-content:center;line-height:1.15}.odo-d{display:inline-block;height:1.15em;overflow:hidden;position:relative}.odo-s{display:flex;flex-direction:column;transition:transform .55s cubic-bezier(.2,.9,.25,1.15)}.odo-s span{height:1.15em;display:block;text-align:center}.odo-c{display:inline-block}.odo-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap}
+</style>
 </head>
 <body>
     <!-- Navigation -->
@@ -630,97 +655,28 @@
 
     <!-- Section 1: Hero -->
     <section class="section-hero">
-        <div class="section-inner">
-            <h1 class="hero-headline"><span style="font-size: 0.72em; color: var(--text-light);">솔직히 말씀드립니다.</span><br>당장 100만 원을 결제하시겠다 해도,<br>지금은 안 받습니다.</h1>
-            <p class="hero-story"><strong>3.5점(74점)</strong>이던 노베이스 토종 한국인이 <strong>6.0점(119점)</strong>까지 수직 상승시킨 독학 치트키. 이 뼈저린 실전 노하우로 지난 7년간 가르쳤고, 수강생 <strong>10명 중 8.5명</strong>이 목표 점수를 달성했습니다. 어설픈 이론이 아니라 철저하게 '결과'로만 증명해 온 시간입니다.</p>
-            <p style="margin-top: 10px;"><a href="https://blog.naver.com/messijessi/223297879178" target="_blank" style="font-size: 14px; color: var(--text-light); text-decoration: none; font-weight: 400;">&rarr; 이온의 독학스토리 바로가기</a></p>
-            <p class="hero-story">그래서 <strong>아무나 받지 않기로 했습니다.</strong> 단순히 학원에 등록했다는 위안을 얻고 싶다면 정중히 거절합니다. 저희는 진짜 점수를 폭발시킬 절박한 분들에게만 집중할 계획입니다.</p>
-            <p class="hero-story">의지가 확실하다면, 결제 대신 <strong>1,080시간 동안 분석하며 만든 입문서</strong>부터 완독 하십시오. 이 14년의 치트키가 담긴 입문서를 소화하고, 냉정한 '개별분석'까지 완료하신 분들에게만 제한적으로 챌린지 자격을 드립니다.</p>
-            <a href="book-request.html" class="hero-cta">
-                <span class="hero-cta-badge">0원</span>
-                <span class="hero-cta-text">프리미엄 입문서 열람하고 챌린지 신청 자격 얻기</span>
-                <i class="fas fa-arrow-right"></i>
-            </a>
-        </div>
+        <div class="section-inner"><h1 class="hero-headline">이온토플이 처음이라면,<br>오늘은 신청하지 마세요.</h1><p class="hero-sub-a">입문서부터 천천히 읽어 보고 오셔도 늦지 않아요.</p><p class="hero-id-a">사교육도, 독학도 다 해본 사람이 만든 토플 공부법입니다.</p></div>
     </section>
 
     <!-- Section 3: Challenge -->
-    <section class="section-challenge">
-        <div class="section-inner">
-
-            <!-- Q&A 블록 1: 텍스트 왼쪽, 이미지 오른쪽 -->
-            <div class="section-split">
-                <div class="split-text">
-                    <h2 class="qa-question">"강의가 없는데<br>어떻게 공부하라는 거예요?"</h2>
-                    <p class="qa-answer">그 강의라는 거, 저도 해봤어요. 두 시간 수업 듣겠다고 준비 1시간, 이동 1시간, 복귀 1시간. 하루 5시간을 갈아넣고 돌아온 점수가 74점이었습니다.</p>
-                    <p class="qa-answer">솔직히 물어볼게요. 학원에서 선생님이 풀어주는 거 보고 이해했다고 느낀 적 있죠? 근데 시험장 가면 왜 다시 못 풀죠?</p>
-                    <p class="qa-answer">선생님이 풀어준 건 선생님 실력이에요. 시험장에서 점수 받는 건 내가 직접 풀었을 때뿐입니다.</p>
-                    <p class="qa-answer">그래서 수업을 안 만든 거예요. 그 시간에 토플 훈련 플랫폼을 만들었어요.</p>
-                    <p class="qa-answer">2026년 토플이 60년 만에 갈아엎어졌을 때도, 3-4시간만 자면서 신유형까지 테스트룸·해설·커리큘럼에 전부 반영했어요. 개정에 미쳐 있었거든요.</p>
-                    <a href="https://blog.naver.com/messijessi/223154169805" class="section-link" target="_blank">&rarr; 왜 이런 방식을 만들게 됐는지</a>
-                </div>
-                <div class="split-image">
-                    <img src="https://eontoefl.github.io/toefl-audio/official_site/home/main2.png" alt="풀이 화면 + 해설 화면" style="width: 100%; border-radius: 12px;">
-                </div>
-            </div>
-
-            <!-- Q&A 블록 2: 이미지 왼쪽, 텍스트 오른쪽 -->
-            <div class="section-split section-split--reverse">
-                <div class="split-text">
-                    <h2 class="qa-question">"혼자하면 몇일 하다가<br>안하게 되지 않을까요?"</h2>
-                    <p class="qa-answer">네, 혼자 하면 그렇게 되겠죠. 그래서 혼자 하게 안 만들었어요.</p>
-                    <p class="qa-answer">의지로 안 되니까 구조로 잡습니다. 매일 마감. 보증금 10만원. 매주 제가 직접 확인. 리딩 결과, 라이팅 원문, 스피킹 녹음, 오답노트 — 했냐 안 했냐가 아니라 어떻게 했냐까지 봅니다.</p>
-                    <p class="qa-answer">안 하면 바로 보여요. 숨을 데가 없습니다.</p>
-                    <a href="reviews.html" class="section-link">&rarr; 실제 수강생 후기 보기</a>
-                </div>
-                <div class="split-image">
-                    <img src="https://eontoefl.github.io/toefl-audio/official_site/home/main3.png" alt="스케줄 + 출석잔디 + 오답노트" style="width: 100%; border-radius: 12px;">
-                </div>
-            </div>
-
-        </div>
-    </section>
+    <section class="a-stats"><div class="section-inner a-stats-row"><div><b id="liveCert">10,832</b><span>지금도 매일 올라오는 공부 인증</span><em class="a-live" id="liveToday"><i></i>오늘 7명이 인증했어요</em></div><div><b>230+</b><span>무료 토플 공부법</span></div><div><b>600+</b><span>직접 읽은 신청서</span><em class="a-note"><b class="a-ok">승인 63%</b> · <b class="a-no">승인불가 34%</b></em></div></div></section>
+<section class="a-how"><div class="section-inner"><h2 class="section-title">이온토플은 이렇게 공부해요</h2>
+  <div class="a-how3">
+   <div class="a-card3"><div class="a-ph"><img src="assets/main/main_how_01.png" alt="오늘 마감 · 6시간 29분 남음 (테스트룸 실제 화면)" class="a-fit"></div><div class="a-tx"><i>01</i><b>매일 마감</b><span>그날 할 분량은 그날 마감해요.</span></div></div>
+   <div class="a-card3"><div class="a-ph"><img src="assets/main/main_how_02.png" alt="등급·환급·출석 잔디 화면 (테스트룸)" class="a-fit"></div><div class="a-tx"><i>02</i><b>공부 보증금 10만원</b><span>과제 인증률에 따라 돌려드려요. 95% 이상이면 전부 돌려드리고, 70%가 안 되면 돌려드리지 않아요.</span></div></div>
+   <div class="a-card3"><div class="a-ph"><img src="assets/main/main_how_03.png" alt="주간체크 알림과 학습 현황 (테스트룸)" class="a-fit"></div><div class="a-tx"><i>03</i><b>매주 직접 확인</b><span>리딩 결과, 라이팅 원문, 스피킹 녹음, 오답노트까지 제가 직접 봐요. 했는지만 보는 게 아니라, 어떻게 풀었는지 살펴봐요.</span></div></div>
+  </div>
+  <p class="a-more"><a href="programs.html">강의 없이 어떻게 공부하냐고요? → 프로그램 소개 보기</a></p></div></section>
 
     <!-- Section 4: Reviews -->
-    <section class="section-reviews">
-        <div class="section-inner">
-            <h2 class="section-title">직접 해본 분들 말 보세요.</h2>
-
-            <div class="reviews-highlight-grid">
-                <div class="review-highlight-card">
-                    <span class="review-highlight-score">노베이스 &rarr; 4.5점</span>
-                    <span class="review-highlight-meta">이선영 · 2026.03 · 한 달</span>
-                </div>
-                <div class="review-highlight-card">
-                    <span class="review-highlight-score">62점 &rarr; 91점</span>
-                    <span class="review-highlight-meta">Jinny · 2026.01 · 4개월, 대학원 병행</span>
-                </div>
-                <div class="review-highlight-card">
-                    <span class="review-highlight-score">81점 &rarr; 102점</span>
-                    <span class="review-highlight-meta">jchan · 2025.12</span>
-                </div>
-                <div class="review-highlight-card">
-                    <span class="review-highlight-score">84점 &rarr; 96점</span>
-                    <span class="review-highlight-meta">ppippi · 2026.01 · 한 달</span>
-                </div>
-                <div class="review-highlight-card">
-                    <span class="review-highlight-score">37점 &rarr; 53점</span>
-                    <span class="review-highlight-meta">부각씨스타 · 2026.01</span>
-                </div>
-                <a href="reviews.html" class="review-highlight-card--cta">
-                    <span class="review-cta-text">전체 후기 보기 &rarr;</span>
-                </a>
-            </div>
+    <section class="a-tabs-sec"><div class="section-inner"><div class="a-tabs" role="tablist"><button class="on" data-t="rv">후기</button><button data-t="bk">입문서</button><button data-t="bl">블로그 글</button></div><div class="a-panel on" data-p="rv">
+            <h2 class="section-title">신청하기 전에 내 고민부터 찾아보세요.</h2><p class="a-sub">그 고민을 해결하고 목표점수를 달성한 분들이 어떻게 했는지, 비법을 그대로 적어 두었어요.</p>
+            <div class="rv-idx"><a class="rv-row" href="reviews.html?id=923" target="_blank"><span class="rv-sit">교환학생 지원이 코앞일 때</span><span class="rv-q">“사실 문제 푸는 시간보다 오답노트를 쓰는 시간이 더 길었던 거 같아요.”<span class="rv-who">와치님 · 3.0 → 4.0 · 12일</span></span><span class="rv-arr">→</span></a><a class="rv-row" href="reviews.html?id=924" target="_blank"><span class="rv-sit">매일 책상에 앉기 어려울 때</span><span class="rv-q">“과제를 거듭하다보니 어느새 매일매일 하는 과제에 대한 부담이 줄었어요.”<span class="rv-who">하은님 · 4.5 → 5.0 · 5주</span></span><span class="rv-arr">→</span></a><a class="rv-row" href="reviews.html?id=942" target="_blank"><span class="rv-sit">컴퓨터로 지문을 읽기 힘들 때</span><span class="rv-q">“사실 컴퓨터 풀이에 완전히 적응되고 나서는 문제가 그리 어렵게 느껴지지 않았습니다.”<span class="rv-who">Zert님 · 3.0 → 4.5 · 6주</span></span><span class="rv-arr">→</span></a><a class="rv-row" href="reviews.html?id=929" target="_blank"><span class="rv-sit">연습만큼 시험 점수가 안 나올 때</span><span class="rv-q">“힘들었던 점은, 연습할때는 잘 읽히는데, 시험치면 잘 점수가 안나와서 고민이 많았던거 같아요.”<span class="rv-who">지영님 · 4.0 → 5.0 · 4주</span></span><span class="rv-arr">→</span></a><a class="rv-row" href="reviews.html?id=944" target="_blank"><span class="rv-sit">첨삭을 받고도 혼자 고치기 어려울 때</span><span class="rv-q">“이 내용을 바탕으로 2차에서 스스로 답안을 수정하여 제출하면 됩니다.”<span class="rv-who">Joseph님 · 4.0 → 5.0 · 2개월</span></span><span class="rv-arr">→</span></a></div>
 
             <p class="reviews-stat">10명 중 8.5명 목표점수 달성. 전부 내벨업챌린지 수강생입니다.</p>
             <p class="reviews-note">※ 목표점수를 설정하고 챌린지를 수료한 전체 수강생 기준입니다. 중도 포기자도 미달성으로 포함했어요. 잘 된 사람만 골라서 낸 숫자가 아닙니다.</p>
-        </div>
-    </section>
-
-    <!-- Section 5: Book CTA -->
-    <section class="section-book">
-        <div class="section-inner">
-            <h2 class="section-title">아직 신청하지 마세요. 입문서부터 받아보세요.</h2>
+        </div><div class="a-panel" data-p="bk">
+            <h2 class="section-title">챌린지, 꼭 들으실 필요는 없어요.</h2><p class="a-sub">혼자 공부해 보고 싶으시다면 입문서부터 펼쳐 보세요.</p>
 
             <div class="book-quotes">
                 <p class="book-quote">"입문서 덕분에 첫시험에 89점 나왔어요" <span style="font-size: 14px; font-weight: 400; color: var(--text-light);">— 나다 님</span></p>
@@ -730,71 +686,65 @@
                 <p class="book-quote">"다른 사람에게 물어보기 창피한 부분까지 써있어요" <span style="font-size: 14px; font-weight: 400; color: var(--text-light);">— 11 님</span></p>
             </div>
 
-            <p class="section-body">R·L·W·S 전 영역의 공부법, 유형 분석, 접근법, 비법을 전부 담았습니다. 기초 토대부터 생각 자체를 바꾸도록 연습하게 하는 자료예요. 토플 준비생 10명 중 2~3명은 이미 이온토플을 알고 있어요. 원래 유료(29만원)로 판매했던 자료입니다. 잘못된 방법으로 공부하며 괴로워하시는 분들을 보고 마음이 아파서 고민하다가 그냥 무료로 풀었습니다.</p>
-            <p style="font-size: 13px; color: var(--text-light); margin-top: 8px; font-style: italic;">*실제 네이버에 이온토플 입문서가 10만원 중후반대에 중고시장에 올라와있습니다. (29만원에 구입하신 분들입니다)</p>
+            <p class="section-body">R·L·W·S 전 영역의 공부법, 유형 분석, 접근법을 다 담았어요. 기초부터 생각하는 방식 자체를 바꾸도록 연습하는 자료예요. 원래 29만원에 판매하던 자료인데, 잘못된 방법으로 힘들게 공부하시는 분들을 보고 무료로 풀었어요.</p>
+            <p style="font-size: 13px; color: var(--text-light); margin-top: 8px; font-style: italic;">*지금도 중고나라에 이온토플 입문서가 19만원에 올라와 있어요. (29만원에 사신 분이 올리신 거예요)</p>
 
             <p class="section-body section-body--strong">단, 정말 필요하신 분들만 신청해주세요. 어차피 같은 책도 누구는 목표점수도 달성하게 만들지만, 누구에게는 그냥 라면받침이 되니까요.</p>
 
-            <a href="book-request.html" class="section-cta">입문서 무료 신청하기</a>
-        </div>
-    </section>
-
-    <!-- Section 6: Blog -->
-    <section class="section-blog">
-        <div class="section-inner">
-            <h2 class="section-title">신청서 쓰기 전에, 이 글들부터 읽으세요.</h2>
-            <p class="section-sub">읽지 않고 신청하시면 거절될 수 있습니다.</p>
+            <a href="book-request.html" class="section-cta">입문서 신청하기</a>
+        </div><div class="a-panel" data-p="bl">
+            <h2 class="section-title">신청서 쓰기 전에, 이 글부터 먼저 봐 주세요.</h2>
+            <p class="section-sub">신청은 조금 천천히 하셔도 괜찮아요. 지금 가장 궁금한 글부터 골라 보세요.</p>
 
             <div class="blog-list">
                 <a href="https://blog.naver.com/messijessi/223154169805" class="blog-item" target="_blank">
                     <span class="blog-number">①</span>
                     <div class="blog-text">
                         <span class="blog-title">처음 오셨나요? 신청하지 말고, 이 글부터 읽어주세요.</span>
-                        <span class="blog-desc">이온토플이 뭔지, 왜 이런 방식인지, 10분이면 됩니다.</span>
+                        <span class="blog-desc">이온토플에서 왜 입문서를 먼저 권하는지 적어 두었어요. <span class="a-go">보러 가기 →</span></span>
                     </div>
                 </a>
                 <a href="https://blog.naver.com/messijessi/223297879178" class="blog-item" target="_blank">
                     <span class="blog-number">②</span>
                     <div class="blog-text">
-                        <span class="blog-title">노베이스인 내가 거의 만점 찍을 수 있었던 이유</span>
-                        <span class="blog-desc">토종 한국인인 내가 혼자 토플과 싸우며 지하철 미x년(?)까지 된 썰.</span>
+                        <span class="blog-title">3.5점이었던 내가 6.0점 찍을 수 있었던 이유</span>
+                        <span class="blog-desc">첫 시험 뒤에 제가 공부법을 어떻게 바꿨는지 들려드릴게요. <span class="a-go">보러 가기 →</span></span>
                     </div>
                 </a>
                 <a href="https://blog.naver.com/messijessi/223218756679" class="blog-item" target="_blank">
                     <span class="blog-number">③</span>
                     <div class="blog-text">
-                        <span class="blog-title">(진짜 읽지 마세요) 토플 10년하고 깨달은 초고속 점수달성법.</span>
-                        <span class="blog-desc">이 글 하나로 공부법이 바뀐 사람들이 있습니다.</span>
+                        <span class="blog-title">(진짜 읽지 마세요) 토플 14년하고 깨달은 초고속 점수달성법.</span>
+                        <span class="blog-desc">제가 토플을 14년 동안 해 오면서 알게 된 공부법이에요. <span class="a-go">보러 가기 →</span></span>
                     </div>
                 </a>
-                <a href="https://blog.naver.com/messijessi/224254548258" class="blog-item" target="_blank">
+                <a href="https://blog.naver.com/messijessi/223804801906" class="blog-item" target="_blank">
                     <span class="blog-number">④</span>
                     <div class="blog-text">
-                        <span class="blog-title">토플 점수체계 완전히 바뀌었어요.</span>
-                        <span class="blog-desc">2026 개정 토플, 뭐가 달라졌는지 글 하나로 정리.</span>
+                        <span class="blog-title">실제 승인불가 신청서 공개합니다 [사진有]</span>
+                        <span class="blog-desc">남은 기간과 공부할 시간을 보고 왜 챌린지를 권하지 않았는지, 실제 신청서로 보여드릴게요. <span class="a-go">보러 가기 →</span></span>
                     </div>
                 </a>
-                <a href="https://blog.naver.com/messijessi/223232592558" class="blog-item" target="_blank">
-                    <span class="blog-number">⑤</span>
-                    <div class="blog-text">
-                        <span class="blog-title">결과를 송두리째 바꿀 토플 초보 공부법.</span>
-                        <span class="blog-desc">어디서부터 시작해야 할지 모르겠는 분은 이 글부터.</span>
-                    </div>
-                </a>
+                
             </div>
-        </div>
-    </section>
+        </div></div></section>
+
+    <!-- Section 5: Book CTA -->
+    
+
+    <!-- Section 6: Blog -->
+    
 
     <!-- Section 7: Final CTA -->
     <section class="section-final">
         <div class="section-inner section-final-inner">
-            <h2 class="final-headline">솔직히, 여기까지 읽은 분은 많지 않아요.</h2>
-            <p class="final-body">대부분은 위에서 이탈했습니다.<br>여기까지 내려온 분이라면, 이미 아실 거예요.</p>
-            <p class="final-body">충분히 고민해보시고, 충동 신청하지 마세요.</p>
+            <h2 class="final-headline">신청하기 전에, 한 번만 확인해 주세요.</h2>
+            <p class="final-body">개별분석에서 목표 점수 달성이 가능한 상황이고, 챌린지 조건에도 맞는 분들만 받고 있어요.<br>아직 챌린지가 나한테 맞을지 모르겠다면, 제가 신청서에서 무엇을 보는지 먼저 읽어 보세요.</p>
+            
 
             <div class="final-buttons">
-                <a href="reviews.html" class="btn-secondary final-btn">수강생 후기 보러가기</a>
-                <a href="application-form.html" class="btn-primary final-btn">내벨업챌린지 신청하기</a>
+                
+                <a href="https://blog.naver.com/messijessi/223804801906" class="btn-primary final-btn" target="_blank">신청 전에 이 글부터 읽어주세요</a>
             </div>
         </div>
     </section>
@@ -874,5 +824,28 @@
     <script src="js/supabase-config.js?v=20261012"></script>
 <script src="js/common.js"></script>
 <script src="js/main.js"></script>
+<script>document.addEventListener('click',function(e){var b=e.target.closest('.a-tabs button');if(!b)return;document.querySelectorAll('.a-tabs button').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('.a-panel').forEach(function(p){p.classList.toggle('on',p.dataset.p===b.dataset.t)});});</script>
+<script>
+/* 실시간 공부 인증 수 . 구사이트 인증 8,306건 고정 + 신공홈 테스트룸 인증일(학생 1명이 하루 공부를 마친 것 = 1건) 실시간 합산.
+   처음 열면 오늘 들어온 인증만큼 한 칸씩 굴러 올라가고, 이후 60초마다 새 인증이 있으면 다시 굴러 올라감. */
+(function(){
+  const OLD = 8306, el = document.getElementById('liveCert');
+  const url = window.SUPABASE_URL || SUPABASE_URL, key = window.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY, H = {apikey:key, Authorization:'Bearer '+key};
+  const kst = d => new Date(new Date(d).getTime()+9*3600e3).toISOString().slice(0,10);
+  // 자리마다 0~9 띠를 세로로 굴리는 계수기
+  function build(n){ el.innerHTML=''; el.classList.add('odo'); el.dataset.v = n; el.setAttribute('aria-label', n.toLocaleString('ko-KR')); String(n.toLocaleString('ko-KR')).split('').forEach(ch=>{ const s=document.createElement('span'); if(/\d/.test(ch)){ s.className='odo-d'; const strip=document.createElement('span'); strip.className='odo-s'; strip.setAttribute('aria-hidden','true'); strip.innerHTML=[0,1,2,3,4,5,6,7,8,9].map(x=>'<span>'+x+'</span>').join(''); strip.style.transform='translateY(-'+ch+'0%)'; s.appendChild(strip);} else { s.className='odo-c'; s.textContent=ch; s.setAttribute('aria-hidden','true'); } el.appendChild(s); }); const sr=document.createElement('span'); sr.className='odo-sr'; sr.textContent=n.toLocaleString('ko-KR'); el.appendChild(sr); }
+  function show(n){ const cur = Number(el.dataset.v||-1); const str = n.toLocaleString('ko-KR'); if (cur<0 || String(cur.toLocaleString('ko-KR')).length!==str.length) { build(n); return; } const ds = el.querySelectorAll('.odo-d .odo-s'); const digits = str.replace(/\D/g,''); ds.forEach((s,i)=>{ s.style.transform='translateY(-'+digits[i]+'0%)'; }); el.dataset.v = n; el.setAttribute('aria-label', str); const sr=el.querySelector('.odo-sr'); if(sr) sr.textContent=str; }
+  async function count(){ const all = async t => { let a=[]; for (let o=0;o<50000;o+=1000){ const r = await (await fetch(url+'/rest/v1/'+t+'?select=user_id,week,day,completed_at,created_at&offset='+o+'&limit=1000',{headers:H})).json(); if(!Array.isArray(r)) break; a=a.concat(r); if(r.length<1000) break; } return a; };
+    const rows = (await all('study_results_v3')).concat(await all('aus_study_results')); const first = {}; rows.forEach(r=>{ const k=r.user_id+'|'+r.week+'|'+r.day, t=r.completed_at||r.created_at; if(!first[k]||t<first[k]) first[k]=t; });
+    const keys = Object.keys(first), today = kst(Date.now()); const todayNew = keys.filter(k=>kst(first[k])===today).length;
+    const tu = new Set(rows.filter(r=>kst(r.completed_at||r.created_at)===today).map(r=>r.user_id)).size; const wu = new Set(rows.filter(r=>Date.now()-new Date(r.completed_at||r.created_at).getTime()<7*864e5).map(r=>r.user_id)).size;
+    return {total: OLD+keys.length, todayNew, tu, wu}; }
+  function tickTo(from, to){ let v = from; show(v); const step = () => { if (v>=to) return; v++; show(v); setTimeout(step, 650); }; setTimeout(step, 700); }
+  (async () => { try { const c = await count(); document.getElementById('liveToday').innerHTML = '<i></i>' + (c.tu>0 ? '오늘 '+c.tu+'명이 인증했어요' : '최근 7일 동안 '+c.wu+'명이 인증했어요');
+      tickTo(c.total - c.todayNew, c.total);
+      setInterval(async () => { try { const n = await count(); const cur = Number(el.dataset.v); if (n.total>cur) tickTo(cur, n.total); if (n.tu>0) document.getElementById('liveToday').innerHTML = '<i></i>오늘 '+n.tu+'명이 인증했어요'; } catch(e){} }, 60000);
+    } catch(e) { console.warn('live count failed', e); } })();
+})();
+</script>
 </body>
 </html>
