@@ -5,8 +5,9 @@
  * 학생 화면(대시보드·신청 상세·개별분석 보기)과 관리자 화면(관리창·계약서 설정)이 같이 쓰는 것만 둔다.
  *   - RESTART_COPY: 재시작 카드·신청서 띠·가격 박스 문구 (대표 확정 2026-10-16)
  *   - RESTART_MATERIALS: 카드에서 체크하는 실물 교재 목록 (대표 확정 2026-10-16: 단어장 · 빈 노트테이킹)
- *   - contractTypeForApp / contractTypeLabel: 계약서 종류 4개 (nevelup · correction · restart · restart_correction)
+ *   - CONTRACT_TYPES / contractTypeForApp / contractTypeLabel / latestContractOfType: 계약서 종류 5개 (nevelup · correction · restart · restart_correction · fixday)
  *   - getRestartPricingBox: 수강 2용 "이용가 및 할인 내역" 박스
+ *   - 픽스데이(2026-12-01): isFixdayPriced / fetchFixdayStatus / fixdayWaitingApplies / fixdayDotsHtml
  */
 
 // 대표 확정 문구(2026-10-16). 톤: 책망 없음, 기존 수강생 배려, '한 번 수강생은 영원한 수강생'.
@@ -71,20 +72,42 @@ async function releaseRestartLink(deletedApp) {
     }
 }
 
+/**
+ * 계약서 종류 표(2026-12-01): 이름·미리보기 샘플 금액을 한 곳에. 선택칸·이름표·변경 창·미리보기 샘플이 이것을 읽는다.
+ *   sample: 계약서 미리보기의 예시 입금 금액(실제 계약 금액이 아님)
+ */
+const CONTRACT_TYPES = [
+    { type: 'nevelup',            label: '내벨업챌린지', option: '내벨업챌린지 (기본)',    sample: '890,000',   correction: false },
+    { type: 'correction',         label: '첨삭포함',     option: '첨삭포함',               sample: '1,090,000', correction: true },
+    { type: 'restart',            label: '재시작',       option: '재시작 (수강 2)',        sample: '100,000',   correction: false },
+    { type: 'restart_correction', label: '재시작+첨삭',  option: '재시작 + 첨삭 (수강 2)', sample: '300,000',   correction: true },
+    { type: 'fixday',             label: '픽스데이',     option: '픽스데이',               sample: '790,000',   correction: true }
+];
+
+function contractTypeInfo(type) {
+    return CONTRACT_TYPES.find(t => t.type === type) || CONTRACT_TYPES[0];
+}
+
 /** 신청서 → 자동 발송·추천할 계약서 종류 */
 function contractTypeForApp(app) {
     if (!app) return 'nevelup';
     if (isRestartApp(app)) return app.correction_enabled ? 'restart_correction' : 'restart';
+    if (isFixdayPriced(app)) return 'fixday';
     return app.correction_enabled ? 'correction' : 'nevelup';
 }
 
 function contractTypeLabel(type) {
-    switch (type) {
-        case 'correction': return '첨삭포함';
-        case 'restart': return '재시작';
-        case 'restart_correction': return '재시작+첨삭';
-        default: return '내벨업챌린지';
-    }
+    return contractTypeInfo(type).label;
+}
+
+/** 활성 계약서 목록 + 종류 → 그 종류의 가장 최근 계약서 1개(없으면 null). 학생 동의 자동 발송·관리 창 추천이 같이 쓴다(E17). */
+function latestContractOfType(contracts, type) {
+    let best = null;
+    (contracts || []).forEach(c => {
+        if ((c.contract_type || 'nevelup') !== type) return;
+        if (!best || Number(c.created_at) > Number(best.created_at)) best = c;
+    });
+    return best;
 }
 
 /** 수강 2 신청서용 가격 박스 — application-detail.js getPricingBox()와 같은 모양 */
@@ -201,4 +224,107 @@ function isFreeAnalysisFlow(app) {
     if (!app || app.is_incentive_applicant !== true || app.analysis_status !== '승인' || !app.analysis_content) return false;
     const h = Number(app.analysis_agree_window_hours);
     return h === 24 || h === 72 || h === 120;
+}
+
+/* ================================================
+ * 픽스데이 (픽스데이 가격 분기, 2026-12-01)
+ * ================================================
+ * 1년에 한 번 정해진 자리 수만큼 내벨업챌린지를 픽스데이 가격(수강료 690,000 · 스라첨삭 무료)으로 받는 기간.
+ *   - 회차·열림·찬 수는 DB 함수 fixday_status() 하나가 계산한다(메인·학생 화면·관리 화면이 모두 이것을 쓴다).
+ *   - 신청서가 픽스데이 가격인지는 isFixdayPriced(app) 하나로 판단한다(가격 박스·계약서 종류·자리 카드·관리 창).
+ */
+
+/** 저장된 가격 구조가 픽스데이인지: 재시작 아님 + 회차 번호 있음 + 첨삭 0원(무료로 저장됨). 첨삭을 끈 픽스데이도 0원이라 포함된다. */
+function isFixdayPriced(app) {
+    if (!app || isRestartApp(app)) return false;
+    if (app.fixday_round_id === null || app.fixday_round_id === undefined || app.fixday_round_id === '') return false;
+    return (Number(app.correction_fee) || 0) === 0;
+}
+
+/** 공개 조회. 실패하면 null(= 닫힘으로 처리) — 픽스데이 조회 때문에 다른 화면이 깨지지 않게. */
+async function fetchFixdayStatus() {
+    try {
+        if (typeof supabaseAPI === 'undefined' || !supabaseAPI.rpc) return null;
+        const st = await supabaseAPI.rpc('fixday_status', {});
+        return (st && typeof st === 'object') ? st : null;
+    } catch (e) {
+        console.warn('[fixday] 상태 조회 실패(닫힘으로 처리):', e);
+        return null;
+    }
+}
+
+/** 열려 있는 회차 id(닫혀 있으면 null) */
+function fixdayOpenRoundId(st) {
+    return (st && st.open && st.current) ? st.current.id : null;
+}
+
+/**
+ * 개별분석을 기다리는 학생에게 "지금은 픽스데이 기간" 안내를 보일지(K13·K28·K31).
+ * 관리 창에서 이 학생의 새 분석이 픽스데이 스위치 켜짐으로 열리는 조건과 같다: 열림 + 재시작 아님 + 분석 없음 + 예약 초안 없음.
+ */
+function fixdayWaitingApplies(app, st) {
+    if (!app || !fixdayOpenRoundId(st) || isRestartApp(app)) return false;
+    const hasAnalysis = !!(app.analysis_status && app.analysis_content);
+    const hasPendingDraft = !!(app.analysis_status_pending && app.analysis_content_pending);
+    return !hasAnalysis && !hasPendingDraft;
+}
+
+const FIXDAY_COPY = {
+    waitingLabel: '지금은 픽스데이 기간이에요',
+    waitingLine: '승인되면 자리가 남아 있을 때 픽스데이로 등록할 수 있어요'
+};
+
+/** 자리 점 표시: 찬 자리 진한 점, 남은 자리 연한 점. 정원을 넘으면 "+N"(K18). */
+function fixdayDotsHtml(filled, seats, size) {
+    const n = Math.max(0, Number(filled) || 0), s = Math.max(1, Number(seats) || 10), d = size || 9;
+    let html = '';
+    for (let i = 0; i < s; i++) {
+        html += `<span style="display:inline-block; width:${d}px; height:${d}px; border-radius:50%; background:${i < n ? '#7c68a8' : '#e9e2f2'}; margin-right:${Math.round(d * 0.45)}px;"></span>`;
+    }
+    if (n > s) html += `<span style="font-size:${d + 2}px; font-weight:700; color:#7c68a8; margin-left:2px;">+${n - s}</span>`;
+    return `<span style="display:inline-flex; align-items:center; flex-wrap:wrap;">${html}</span>`;
+}
+
+/** 'YYYY-MM-DD' 또는 시각 → "12월 1일(화)" (한국 시각) */
+function fixdayDateLabel(v) {
+    if (!v) return '';
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? new Date(v + 'T00:00:00+09:00') : new Date(v);
+    if (isNaN(d.getTime())) return '';
+    const k = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+    return `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일(${'일월화수목금토'[k.getUTCDay()]})`;
+}
+
+/** 관리 화면 [종료하기] 확인창(사이트 설정·신청서 관리 공용). 확인하면 onConfirm() */
+function fixdayConfirmClose(onConfirm) {
+    const old = document.getElementById('fixdayCloseDialog');
+    if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'fixdayCloseDialog';
+    wrap.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.35); z-index:100000; display:flex; align-items:center; justify-content:center;';
+    wrap.innerHTML = `
+        <div role="dialog" aria-modal="true" style="background:#fff; border-radius:14px; padding:22px 22px 18px; width:300px; max-width:90vw; box-shadow:0 20px 50px rgba(15,23,42,0.25); font-family:inherit;">
+            <div style="font-size:15px; font-weight:700; color:#1e293b; margin-bottom:8px;">픽스데이를 종료할까요?</div>
+            <div style="font-size:12.5px; color:#64748b; line-height:1.7; margin-bottom:16px;">메인·대기 화면·승인 화면의 픽스데이 표시가 문구 없이 사라져요. 이미 픽스데이 가격을 안내받은 학생은 그대로 진행돼요.</div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" data-act="cancel" style="padding:8px 14px; border:none; border-radius:8px; background:#f1f5f9; color:#334155; font-weight:600; cursor:pointer; font-family:inherit;">취소</button>
+                <button type="button" data-act="ok" style="padding:8px 14px; border:none; border-radius:8px; background:#a53b22; color:#fff; font-weight:700; cursor:pointer; font-family:inherit;">종료하기</button>
+            </div>
+        </div>`;
+    wrap.addEventListener('click', (e) => {
+        const act = e.target.getAttribute && e.target.getAttribute('data-act');
+        if (e.target === wrap || act === 'cancel') wrap.remove();
+        else if (act === 'ok') { wrap.remove(); onConfirm(); }
+    });
+    document.body.appendChild(wrap);
+}
+
+/** 관리 화면에서 회차를 종료(누른 사람 기록). 성공하면 새 상태, 실패하면 null(알림) */
+async function fixdayCloseRound(roundId) {
+    try {
+        const u = JSON.parse(localStorage.getItem('iontoefl_user') || 'null');
+        return await supabaseAPI.rpc('fixday_close', { p_round_id: roundId, p_by: (u && (u.email || u.name)) || null });
+    } catch (e) {
+        alert('❌ 종료하지 못했어요.\n\n' + (e.message || ''));
+        return null;
+    }
 }

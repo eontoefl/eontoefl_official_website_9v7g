@@ -408,7 +408,11 @@ async function handleNotification(body: Record<string, unknown>, corsHeaders: Re
         `👤 이름: ${data.name || "-"}\n` +
         `📚 프로그램: ${data.program || "-"}\n` +
         `🕐 동의 시간: ${now}\n\n` +
-        `계약서가 자동 발송되었습니다.`;
+        // [픽스데이 가격 분기 2026-12-01, B4] 화면이 계약서 발송 여부를 넘긴다. false일 때만 다른 문구,
+        // 값이 없으면(옛 화면) 지금 문구 그대로 — 화면·함수 어느 쪽을 먼저 배포해도 된다.
+        (data.contract_sent === false
+          ? `⚠️ 계약서가 자동 발송되지 않았어요. 관리 창에서 계약서를 보내 주세요.`
+          : `계약서가 자동 발송되었습니다.`);
       break;
     }
 

@@ -392,6 +392,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // 신청서 데이터 로드
 async function loadApplications() {
+    loadFixdayBar();   // 맨 위 픽스데이 진행 줄(열려 있을 때만). 입금 확인·저장 뒤 목록을 다시 읽을 때 숫자도 같이 맞춘다.
     try {
         const result = await supabaseAPI.get('applications', { limit: 1000 });
 
@@ -1029,91 +1030,6 @@ async function bulkReject() {
     } catch (error) {
         console.error('Bulk rejection error:', error);
         alert('일부 신청서 거부에 실패했습니다.');
-    }
-}
-
-// ===== 일괄 계약서 발송 =====
-async function showBulkContractModal() {
-    if (selectedIds.size === 0) {
-        alert('선택된 신청서가 없습니다.');
-        return;
-    }
-
-    // 활성 계약서 목록 불러오기
-    try {
-        const contracts = await supabaseAPI.query('contracts', { 'is_active': 'eq.true', 'limit': '100' });
-        
-        if (!contracts || contracts.length === 0) {
-            alert('활성화된 계약서가 없습니다.\n\n계약서 관리에서 먼저 계약서를 등록해주세요.');
-            return;
-        }
-
-        // 선택 모달 생성
-        const options = contracts.map(c => `<option value="${c.id}">${c.version} - ${c.title}</option>`).join('');
-        
-        const modal = document.createElement('div');
-        modal.id = 'bulkContractModal';
-        modal.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:10000;';
-        modal.innerHTML = `
-            <div style="background:white; border-radius:12px; padding:32px; max-width:450px; width:90%; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
-                <h3 style="margin:0 0 8px 0; font-size:18px;">📋 일괄 계약서 발송</h3>
-                <p style="margin:0 0 20px 0; color:#64748b; font-size:14px;">${selectedIds.size}명에게 계약서를 발송합니다.</p>
-                <select id="bulkContractSelect" style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px; font-size:14px; margin-bottom:20px;">
-                    <option value="">계약서를 선택하세요...</option>
-                    ${options}
-                </select>
-                <div style="display:flex; gap:8px; justify-content:flex-end;">
-                    <button onclick="document.getElementById('bulkContractModal').remove()" style="padding:10px 20px; border:1px solid #d1d5db; background:white; border-radius:8px; cursor:pointer; font-size:14px;">취소</button>
-                    <button onclick="executeBulkContract()" style="padding:10px 20px; background:#8b5cf6; color:white; border:none; border-radius:8px; cursor:pointer; font-size:14px; font-weight:600;">발송하기</button>
-                </div>
-            </div>
-        `;
-        document.body.appendChild(modal);
-        modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
-    } catch (error) {
-        console.error('Load contracts error:', error);
-        alert('계약서 목록을 불러오는데 실패했습니다.');
-    }
-}
-
-async function executeBulkContract() {
-    const selectId = document.getElementById('bulkContractSelect').value;
-    if (!selectId) {
-        alert('계약서를 선택해주세요.');
-        return;
-    }
-
-    try {
-        const contract = await supabaseAPI.getById('contracts', selectId);
-        if (!contract) {
-            alert('계약서를 찾을 수 없습니다.');
-            return;
-        }
-
-        if (!confirm(`${selectedIds.size}명에게 "${contract.version} - ${contract.title}" 계약서를 발송하시겠습니까?`)) return;
-
-        const updateData = {
-            contract_sent: true,
-            contract_sent_at: Date.now(),
-            contract_template_id: contract.id,
-            contract_version: contract.version,
-            contract_title: contract.title,
-            contract_snapshot: contract.content,
-            current_step: 3
-        };
-
-        const promises = Array.from(selectedIds).map(id =>
-            supabaseAPI.patch('applications', id, updateData)
-        );
-
-        await Promise.all(promises);
-        document.getElementById('bulkContractModal').remove();
-        alert(`✅ ${selectedIds.size}명에게 계약서가 발송되었습니다!`);
-        clearSelection();
-        loadApplications();
-    } catch (error) {
-        console.error('Bulk contract error:', error);
-        alert('일부 계약서 발송에 실패했습니다.');
     }
 }
 
@@ -1965,4 +1881,42 @@ function openBookDetailModal(appId) {
 function closeBookDetailModal() {
     const modal = document.getElementById('bookDetailModal');
     if (modal) modal.style.display = 'none';
+}
+
+// ===== 픽스데이 진행 줄 (픽스데이 가격 분기, 2026-12-01) =====
+// 진행 중일 때만 보인다(K23). 숫자는 공개 조회 fixday_status() 하나(목록 표를 세지 않음). [종료하기]는 확인창 뒤에 종료.
+async function loadFixdayBar() {
+    const bar = document.getElementById('fixdayBar');
+    if (!bar || typeof fetchFixdayStatus !== 'function') return;
+    const st = await fetchFixdayStatus();
+    const cur = (st && st.open) ? st.current : null;
+    if (!cur) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+    bar.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; background:#fff; border-radius:12px; padding:16px 20px; margin-bottom:16px; box-shadow:0 2px 20px rgba(25,28,29,0.05);">
+            <div style="display:flex; align-items:flex-start; gap:10px;">
+                <span style="width:8px; height:8px; border-radius:50%; background:#9480c5; margin-top:6px; flex-shrink:0;"></span>
+                <div>
+                    <div style="font-size:14px; font-weight:700; color:#1e293b;">이온토플 픽스데이 진행 중</div>
+                    <div style="font-size:12px; color:#64748b; margin-top:3px;">${fixdayDateLabel(cur.started_at)} 시작 · ${cur.seats}자리가 차면 조용히 닫혀요</div>
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:16px;">
+                <div style="text-align:right;">
+                    <div style="display:flex; align-items:center; gap:10px; justify-content:flex-end;">
+                        ${fixdayDotsHtml(cur.filled, cur.seats, 9)}
+                        <span style="font-size:17px; font-weight:700; color:#4c1d95; font-variant-numeric:tabular-nums;">${cur.filled} / ${cur.seats}</span>
+                    </div>
+                    <div style="font-size:11.5px; color:#94a3b8; margin-top:3px;">입금 확인 ${cur.filled}명 · 픽스데이 가격 안내 후 입금 대기 ${cur.pending}명</div>
+                </div>
+                <button type="button" onclick="closeFixdayFromList(${Number(cur.id)})" style="padding:8px 14px; border:none; border-radius:8px; background:#f1f5f9; color:#334155; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;">종료하기</button>
+            </div>
+        </div>`;
+    bar.style.display = 'block';
+}
+
+function closeFixdayFromList(roundId) {
+    fixdayConfirmClose(async () => {
+        await fixdayCloseRound(roundId);
+        loadFixdayBar();
+    });
 }

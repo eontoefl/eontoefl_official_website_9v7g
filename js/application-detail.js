@@ -2,6 +2,7 @@
 let currentApplication = null;
 let globalApplication = null; // Phase 2: 글로벌 변수
 let _studentInfo = { name: '', phone: '', id: '' }; // 알림톡용 학생 기본정보 (변하지 않음)
+let _studentFixdayStatus = null; // 픽스데이 공개 조회(처음 한 번). 실패하면 null = 닫힘
 
 // 자기주도는 내부 저장값이 'Fast'지만 학생에게는 '자기주도'로 보여준다(표시 전용, 저장값·파싱 무변경).
 function displayProgramName(app) {
@@ -187,7 +188,12 @@ async function loadApplicationDetail() {
     
     try {
         console.log('Fetching application with ID:', id);
-        const app = await supabaseAPI.getById('applications', id);
+        // 픽스데이 상태도 처음에 같이 받는다(화면 문자열 함수가 이 값을 읽음). 조회가 실패해도 신청서 화면은 그대로.
+        const [app, fxStatus] = await Promise.all([
+            supabaseAPI.getById('applications', id),
+            (typeof fetchFixdayStatus === 'function') ? fetchFixdayStatus() : Promise.resolve(null)
+        ]);
+        _studentFixdayStatus = fxStatus;
         
         if (app) {
             console.log('Application loaded');
@@ -343,6 +349,11 @@ function displayApplicationDetail(app) {
         }
     }
 
+    // 픽스데이 기간에 개별분석을 기다리는 학생: 상태 안내 아래 한 줄(K28·K31). 조건은 STEP 2 대기 칸 안내와 같은 fixdayWaitingApplies.
+    const fixdayHint = (typeof fixdayWaitingApplies === 'function' && fixdayWaitingApplies(app, _studentFixdayStatus))
+        ? `<span class="detail-header-hint" style="flex-basis:100%; display:flex; align-items:center; gap:8px;"><span style="width:7px; height:7px; border-radius:50%; background:#9480c5; flex-shrink:0;"></span><span><strong style="color:#4c1d95;">${FIXDAY_COPY.waitingLabel}</strong> · ${FIXDAY_COPY.waitingLine}</span></span>`
+        : '';
+
     // 무료 분석 흐름: 판정 값(statusText)은 그대로 두고 보이는 글자만 바꾼다. 동의 전(기한이 지나도) '분석 도착', 동의 뒤 '승인'.
     let statusLabel = statusText;
     if (isFreeAnalysisFlow(app) && !app.student_agreed_at) {
@@ -381,6 +392,7 @@ function displayApplicationDetail(app) {
             ${statusLabel}
         </span>
         ${statusHint ? `<span class="detail-header-hint">${statusHint}</span>` : ''}
+        ${fixdayHint}
     `;
     
     console.log('Status badge set');
@@ -1294,8 +1306,8 @@ function getAnalysisSection(app) {
         </div>
         ` : ''}
 
-        <!-- 3. 이용가 및 할인 내역 (조건부승인 동안엔 숨김 — 아직 협의 전) -->
-        ${showProgramAndPrice && showDetailBlocks ? getPricingBox(app) : ''}
+        <!-- 3. 이용가 및 할인 내역 (조건부승인 동안엔 숨김 — 아직 협의 전). 픽스데이 가격이면 바로 위에 올해 자리 카드(K14) -->
+        ${showProgramAndPrice && showDetailBlocks ? getFixdaySeatCard(app) + getPricingBox(app) : ''}
 
         <!-- 동의 섹션 (승인일 때만) — 경고·타이머·동의폼이 여기서 한 덩어리가 된다. 무료 분석은 과정·비용 상태에서만 -->
         ${needsAgreement && (!freeFlow || planState) ? getAgreementSection(app) : ''}
@@ -1690,10 +1702,11 @@ async function submitStudentAgreement() {
 
         // 2. 활성 계약서 자동 조회 → 자동 발송 (첨삭 포함 여부에 따라 타입 구분)
         try {
-            const contractType = (typeof contractTypeForApp === 'function') ? contractTypeForApp(currentApplication) : (currentApplication.correction_enabled ? 'correction' : 'nevelup');   // 재시작은 restart / restart_correction
-            const contracts = await supabaseAPI.query('contracts', { 'is_active': 'eq.true', 'contract_type': `eq.${contractType}`, 'limit': '1' });
-            if (contracts && contracts.length > 0) {
-                const contract = contracts[0];
+            const contractType = contractTypeForApp(currentApplication);   // 재시작 restart / restart_correction, 픽스데이 fixday
+            const contracts = await supabaseAPI.query('contracts', { 'is_active': 'eq.true', 'contract_type': `eq.${contractType}` });
+            // 같은 종류 활성 계약서가 둘 이상이면 가장 최근 것(관리 창 추천과 같은 규칙, E17)
+            const contract = latestContractOfType(contracts, contractType);
+            if (contract) {
                 agreementData.contract_sent = true;
                 agreementData.contract_sent_at = Date.now();
                 agreementData.contract_template_id = contract.id;
@@ -1719,7 +1732,9 @@ async function submitStudentAgreement() {
             await sendEdgeFunctionNotify('student_agreed', {
                 name: currentApplication.name,
                 program: currentApplication.assigned_program || currentApplication.preferred_program,
-                app_id: currentApplication.id
+                app_id: currentApplication.id,
+                // 계약서가 실제로 자동 발송됐는지(B4). false면 텔레그램 문구가 '자동 발송되지 않았어요'로 바뀜
+                contract_sent: !!agreementData.contract_sent
             });
         } catch (e) { console.warn('텔레그램 알림 실패:', e); }
 
@@ -2138,6 +2153,11 @@ function loadStudentTabs(app) {
                     </div>
                     <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 8px; color: #1e293b;">분석 대기 중</h3>
                     <p style="font-size: 14px; color: #64748b; line-height: 1.7;">이온쌤이 신청서를 검토 중입니다.<br>곧 개별분석 결과를 보내드리겠습니다!</p>
+                    ${(typeof fixdayWaitingApplies === 'function' && fixdayWaitingApplies(app, _studentFixdayStatus)) ? `
+                    <div style="max-width: 420px; margin: 22px auto 0; background: #f6f3fa; border-radius: 12px; padding: 14px 18px; text-align: left;">
+                        <div style="font-size: 12px; color: #7a5f96; margin-bottom: 3px;">${FIXDAY_COPY.waitingLabel}</div>
+                        <div style="font-size: 14px; font-weight: 700; color: #1e293b; line-height: 1.6; word-break: keep-all;">${FIXDAY_COPY.waitingLine}</div>
+                    </div>` : ''}
                 </div>
             `;
         }
@@ -2979,9 +2999,12 @@ async function submitContractAgreement() {
  * @param {boolean} showPaymentNotice - 결제 안내 문구 표시 여부 (기본값: true, Step 4에서는 false)
  */
 function getPricingBox(app, showPaymentNotice = true) {
+    // 저장된 가격 구조별 박스 한 자리(재시작 / 픽스데이 / 일반). STEP 2·STEP 4 세 곳이 모두 이 함수를 쓴다.
     // 재시작(수강 2): 전용 가격 박스(restart-shared.js). 수강료 0 · 첨삭(새로 20만/다시 0) · 보증금 10만
     if (typeof isRestartApp === 'function' && isRestartApp(app) && typeof getRestartPricingBox === 'function') return getRestartPricingBox(app, (typeof showPaymentNotice === 'undefined') ? true : showPaymentNotice);
     if (!app.assigned_program) return '';
+    // 픽스데이 가격으로 저장된 신청서(회차 번호 + 첨삭 0원): 픽스데이 박스. 회차가 닫힌 뒤에도 그대로(K18).
+    if (typeof isFixdayPriced === 'function' && isFixdayPriced(app)) return getFixdayPricingBox(app, showPaymentNotice);
 
     // 한 줄 항목: 라벨 좌 / 값 우. 선 없이 여백으로만 나눈다.
     const row = (label, value, valueColor = '#1e293b', strong = false) => `
@@ -3037,6 +3060,98 @@ function getPricingBox(app, showPaymentNotice = true) {
             ` : ''}
         </div>
     `;
+}
+
+/**
+ * 픽스데이 가격 박스(대표 확정 2026-12-01, K1~K5·K30). 금액은 고정 숫자가 아니라 저장 칸으로 계산해 항상 저장 금액과 같다(E8).
+ *   수강료 = 정가 − 시험료지원 − 추가 할인, 입금 = final_price. 첨삭을 끈 픽스데이면 첨삭 칸만 없다(K32).
+ *   바깥은 다른 가격 박스처럼 <style> + 한 덩어리 div(STEP 4 접힘 영역 #s4-breakdown > div 스타일과 맞음).
+ */
+function getFixdayPricingBox(app, showPaymentNotice = true) {
+    const won = (n) => `${(Number(n) || 0).toLocaleString()}원`;
+    const examSupport = Number(app.discount_amount) || 0;
+    const tuition = (Number(app.program_price) || 0) - examSupport - (Number(app.additional_discount) || 0);
+    const hasCorrection = !!app.correction_enabled;
+    const start = (typeof fixdayDateLabel === 'function') ? fixdayDateLabel(app.schedule_start) : '';
+    const intro = (start ? `시작일 ${start}과 수강료를 지금 픽스해요` : '수강료를 지금 픽스해요') + ' · 1년에 한 번 열리는 픽스데이';
+    return `
+        <style>
+            .fxp-big2 { display:flex; flex-wrap:wrap; gap:10px; }
+            .fxp-box { flex:1 1 180px; border-radius:12px; padding:16px 18px; background:#f8f6fa; }
+            .fxp-box.main { background:#f1ebf6; }
+            .fxp-bl { font-size:12px; color:#64748b; }
+            .fxp-bv { font-size:26px; font-weight:700; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; margin:2px 0 6px; color:#1e293b; }
+            .fxp-bs { font-size:11px; color:#7c8699; line-height:1.6; }
+            .fxp-bs b { color:#5b4a7d; font-weight:600; }
+            .fxp-gift { margin-top:12px; border:1px solid #e9e1f0; border-radius:12px; padding:14px 16px; }
+            .fxp-gt { display:flex; justify-content:space-between; gap:10px; font-size:14px; font-weight:600; color:#1e293b; }
+            .fxp-eq { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:14px 2px 4px; font-size:14px; color:#1e293b; border-top:1px solid #e9e5ec; margin-top:14px; }
+            .fxp-eq .v { white-space:nowrap; font-size:20px; font-weight:700; color:#5b4a7d; font-variant-numeric:tabular-nums; }
+            .fxp-eq .k { display:block; font-size:11px; color:#7c8699; font-weight:400; margin-top:2px; }
+            @media (max-width: 768px) {
+                .fxp-box { flex:1 1 100%; padding:13px 14px; }
+                .fxp-bv { font-size:22px; }
+                .fxp-gt { font-size:13px; }
+                .fxp-eq { font-size:13px; }
+                .fxp-eq .v { font-size:18px; }
+            }
+        </style>
+        <div class="fxp-card" style="background:#ffffff; border-radius:16px; padding:24px 28px; box-shadow:0 2px 20px rgba(25,28,29,0.05); margin-bottom:14px;">
+            <div style="font-size:15px; font-weight:700; color:#1e293b; letter-spacing:-0.01em; margin:0 0 4px 0; display:flex; align-items:center; gap:8px;"><i class="fas fa-receipt" style="font-size:13px; color:#9c8ea0;"></i> ${escapeHtml(app.name || '')}님 픽스데이 등록 금액</div>
+            <div style="font-size:12px; color:#7a5f96; margin-bottom:16px; line-height:1.5; word-break:keep-all;">${intro}</div>
+            <div class="fxp-big2">
+                <div class="fxp-box main">
+                    <div class="fxp-bl">내벨업챌린지 수강료</div>
+                    <div class="fxp-bv">${won(tuition)}</div>
+                    <div class="fxp-bs">실제시험 2회 응시와 점수 인증, 후기 1회 작성 조건이 포함되어 있어요 <b>(시험료지원 ${won(examSupport)} 적용 완료)</b></div>
+                </div>
+                <div class="fxp-box">
+                    <div class="fxp-bl">공부보증금</div>
+                    <div class="fxp-bv">100,000원</div>
+                    <div class="fxp-bs">수강료와 별도예요<br>과제 인증률에 따라 돌려받아요</div>
+                </div>
+            </div>
+            ${hasCorrection ? `
+            <div class="fxp-gift">
+                <div style="font-size:12px; color:#7a5f96; margin-bottom:4px;">날짜를 픽스한 결심에 보태드려요</div>
+                <div class="fxp-gt"><span>스라첨삭 12회</span><span style="color:#5b4a7d;">무료</span></div>
+                <div style="font-size:11px; color:#7c8699; margin-top:4px; line-height:1.6;">Speaking &amp; Writing · 무료 제공으로, 미이용 시 환불되지 않습니다.</div>
+            </div>` : ''}
+            <div class="fxp-eq">
+                <span>입금하실 금액${hasCorrection ? '<span class="k">스라첨삭 무료 포함</span>' : ''}</span>
+                <span class="v">${won(app.final_price)}</span>
+            </div>
+            <div style="padding:12px 15px; background:#f6f8fa; border-radius:10px; margin-top:12px;">
+                <p class="pb-info" style="font-size:11px; color:#475569; line-height:1.75; margin:0;">
+                    ${showPaymentNotice
+                        ? '✓ <strong>일절 추가 금액 없으며, 결제는 프로그램·가격·계약서 동의 후 가장 마지막에 진행됩니다.</strong>'
+                        : '✓ <strong>일절 추가 금액 없으며, 모든 것이 포함된 금액입니다.</strong>'}<br>
+                    ✓ 중간에 목표점수 달성 시, 아직 시작하지 않은 내벨업챌린지는 <strong>전액환불</strong>이 가능합니다.
+                </p>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * 승인 화면 '올해 픽스데이 자리' 카드(K14, 안 나). 픽스데이 가격 + 이 신청서 회차가 지금 열린 회차 + 입금 확인 전일 때만.
+ * 닫히면(정원·종료) 문구 없이 카드만 사라진다(K17).
+ */
+function getFixdaySeatCard(app) {
+    if (typeof isFixdayPriced !== 'function' || !isFixdayPriced(app) || app.deposit_confirmed_by_admin) return '';
+    const st = _studentFixdayStatus;
+    const openId = fixdayOpenRoundId(st);
+    if (!openId || String(openId) !== String(app.fixday_round_id)) return '';
+    const cur = st.current;
+    return `
+        <div style="background:#ffffff; border-radius:16px; padding:20px 24px; box-shadow:0 2px 20px rgba(25,28,29,0.05); margin-bottom:14px;">
+            <div style="font-size:14px; font-weight:700; color:#1e293b;">올해 픽스데이 자리</div>
+            <div style="font-size:12px; color:#94a3b8; margin:2px 0 12px;">등록을 마친 분 기준 · ${cur.seats}자리가 차면 마감돼요</div>
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                ${fixdayDotsHtml(cur.filled, cur.seats, 10)}
+                <span style="font-size:12.5px; color:#64748b;">${cur.seats}자리 중 <strong style="color:#4c1d95;">${cur.filled}자리</strong> 등록</span>
+            </div>
+        </div>`;
 }
 
 // 학생용 입금안내 탭 로드
@@ -3303,7 +3418,7 @@ async function getPaymentInfo(app) {
                 </span>
                 <span style="flex:1;">
                     <span style="display:block; font-size:15px; font-weight:700; color:#3b2d5c; word-break:keep-all;">이 금액은 어떻게 산정되었나요?</span>
-                    <span style="display:block; font-size:12px; color:#94a3b8; margin-top:3px;">정가 · 시험료 지원 · 첨삭 · 보증금 내역 보기</span>
+                    <span style="display:block; font-size:12px; color:#94a3b8; margin-top:3px;">${(typeof isFixdayPriced === 'function' && isFixdayPriced(app)) ? ('수강료 · 보증금' + (app.correction_enabled ? ' · 스라첨삭' : '') + ' 내역 보기') : '정가 · 시험료 지원 · 첨삭 · 보증금 내역 보기'}</span>
                 </span>
                 <i class="fas fa-chevron-down s4-bd-chev" style="color:#9480c5; font-size:14px; transition:0.2s; flex-shrink:0;"></i>
             </button>

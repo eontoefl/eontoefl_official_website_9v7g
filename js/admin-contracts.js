@@ -27,7 +27,17 @@ if (window.location.pathname.includes('admin-contracts.html')) {
 
 // 계약서 로드 (탭에서 호출 가능)
 async function loadContracts() {
+    _fillContractTypeOptions();
     await loadAllContracts();
+}
+
+// 계약서 타입 선택칸: restart-shared.js CONTRACT_TYPES 한 곳에서 채운다(픽스데이 포함, E16)
+function _fillContractTypeOptions() {
+    const sel = document.getElementById('newContractType');
+    if (!sel || typeof CONTRACT_TYPES === 'undefined') return;
+    const cur = sel.value || 'nevelup';
+    sel.innerHTML = CONTRACT_TYPES.map(t => `<option value="${t.type}">${escapeHtml(t.option)}</option>`).join('');
+    sel.value = cur;
 }
 
 // 모든 계약서 로드
@@ -107,7 +117,7 @@ function displayActiveContracts() {
                         <span style="background: #9480c5; color: white; padding: 4px 12px; border-radius: 6px; font-weight: 600; font-size: 14px;">
                             ${escapeHtml(contract.version || 'v1')}
                         </span>
-                        <span style="background: ${contract.contract_type === 'correction' ? '#dbeafe' : '#f0fdf4'}; color: ${contract.contract_type === 'correction' ? '#2563eb' : '#166534'}; padding: 3px 10px; border-radius: 4px; font-size: 12px; font-weight: 600;">
+                        <span style="background: ${contract.contract_type === 'fixday' ? '#efeaf7' : (contract.contract_type === 'correction' ? '#dbeafe' : '#f0fdf4')}; color: ${contract.contract_type === 'fixday' ? '#5b21b6' : (contract.contract_type === 'correction' ? '#2563eb' : '#166534')}; padding: 3px 10px; border-radius: 4px; font-size: 12px; font-weight: 600;">
                             ${contractTypeLabel(contract.contract_type)}
                         </span>
                         <h3 style="font-size: 18px; font-weight: 600; margin: 0; color: #1e293b;">
@@ -248,6 +258,8 @@ function loadExistingContract() {
         return;
     }
     
+    // 불러오기·새 버전 만들기는 계약서 종류도 같이 가져온다(B5). 다른 종류로 만들 때는 저장 전에 바꾼다.
+    document.getElementById('newContractType').value = contract.contract_type || 'nevelup';
     document.getElementById('newContractTitle').value = contract.title;
     document.getElementById('newContractContent').value = contract.content;
     
@@ -262,6 +274,7 @@ function createNewVersionFrom(contractId) {
     const contract = allContracts.find(c => c.id === contractId);
     if (!contract) return;
     
+    document.getElementById('newContractType').value = contract.contract_type || 'nevelup';
     document.getElementById('newContractTitle').value = contract.title;
     document.getElementById('newContractContent').value = contract.content;
     
@@ -322,7 +335,12 @@ async function deactivateContract(contractId) {
     const contract = allContracts.find(c => c.id === contractId);
     if (!contract) return;
     
-    const message = `${contract.version} - ${contract.title}\n\n비활성화하시겠습니까?\n\n` +
+    // 같은 종류의 마지막 활성 계약서면 한 줄(모든 종류 공통): 끄면 학생 동의 때 이 종류 계약서가 자동으로 안 나간다.
+    const sameType = allContracts.filter(c => c.is_active && (c.contract_type || 'nevelup') === (contract.contract_type || 'nevelup'));
+    const lastLine = sameType.length <= 1
+        ? `⚠️ 이 종류(${contractTypeLabel(contract.contract_type)})의 마지막 활성 계약서예요. 끄면 이 종류 학생이 동의해도 계약서가 자동으로 나가지 않아요.\n\n`
+        : '';
+    const message = `${contract.version} - ${contract.title}\n\n${lastLine}비활성화하시겠습니까?\n\n` +
                    `• 활성 계약서 목록에서 제거됩니다\n` +
                    `• 신규 발송 시 선택할 수 없습니다\n` +
                    `• 기존 사용 학생(${contract.usageCount || 0}명)은 영향 없음\n` +

@@ -29,6 +29,8 @@ function switchTab(tabName, event) {
         loadUsageGuideTab();
     } else if (tabName === 'notices') {
         if (typeof loadNotices === 'function') loadNotices();
+    } else if (tabName === 'fixday') {
+        if (typeof loadFixdayTab === 'function') loadFixdayTab();
     }
     
     // Update URL hash

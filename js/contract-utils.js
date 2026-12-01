@@ -300,16 +300,16 @@ function fixContractInputOverflow() {
  * 계약서 미리보기용 샘플 데이터
  */
 function getContractSampleData(contractType) {
-    const isCorrection = contractType === 'correction' || contractType === 'restart_correction';
-    const isRestart = contractType === 'restart' || contractType === 'restart_correction';
+    // 종류별 예시 금액·첨삭 여부는 restart-shared.js CONTRACT_TYPES 한 곳(픽스데이: 첨삭 포함 790,000)
+    const info = contractTypeInfo(contractType);
     return {
         name: '홍길동',
         email: 'hong@example.com',
         phone: '010-1234-5678',
-        assigned_program: isCorrection ? '내벨업챌린지 - Fast + 스라첨삭' : '내벨업챌린지 - Fast',
+        assigned_program: info.correction ? '내벨업챌린지 - Fast + 스라첨삭' : '내벨업챌린지 - Fast',
         schedule_start: '2026-02-16',
         schedule_end: '2026-03-15',
-        final_price: isRestart ? (isCorrection ? '300,000' : '100,000') : (isCorrection ? '1,090,000' : '890,000'),
+        final_price: info.sample,
         contract_date: '2026-02-13'
     };
 }

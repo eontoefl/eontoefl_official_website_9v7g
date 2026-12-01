@@ -15,6 +15,139 @@ const AGREE_WINDOW_CHOICES = [24, 72, 120];
 // { hasAnalysis, published, savedType, savedWindow, freeWindowDefault, lockReason, restart, auto }
 let _promoToggleCtx = null;
 
+// ===== 픽스데이 가격 (픽스데이 가격 분기, 2026-12-01) =====
+// 4번 가격 칸 맨 위 스위치. 켜면 수강료 690,000(= 정가 1,000,000 − 시험료지원 210,000 − 추가 할인 100,000) · 스라첨삭 0원(무료).
+//  - 가격은 _modalPriceParts() 한 곳에서 계산하고 화면 미리보기와 저장이 같이 쓴다(화면 금액 = 저장 금액).
+//  - 픽스데이면 할인·사유는 칸이 아니라 상태로 정한다(칸은 표시만, 수정 모드가 readonly를 풀어도 금액이 안 바뀜, E1).
+//  - 저장 때 fixday_round_id: 켜져 있으면 저장된 회차(없으면 열린 회차, E3), 꺼져 있으면 null. 동의·기한 지남으로 잠긴 학생은 키를 뺀다(E4).
+const FIXDAY_DISCOUNT = 100000;
+const FIXDAY_DISCOUNT_REASON = '픽스데이';
+let _fixdayStatus = null;   // fetchFixdayStatus() 결과(모달 열 때)
+let _fixdayNames = [];      // 열린 회차의 입금 확인 학생 이름(찬 수와 같은 집합, 삭제 표시 포함)
+// { visible, on, roundId, lockReason, prev } — loadModalAnalysisTab이 만든다
+let _fixdayCtx = null;
+
+// 화면·저장 공용 가격 계산(재시작 / 픽스데이 / 일반)
+function _modalPriceParts() {
+    const restart = typeof isRestartApp === 'function' && isRestartApp(currentManageApp);
+    const fixday = !restart && !!(_fixdayCtx && _fixdayCtx.visible && _fixdayCtx.on);
+    const correctionEnabled = document.getElementById('correction_enabled')?.value === 'true';
+    // 재시작(수강 2): 첨삭 '새로'만 +20만, '다시'는 0원. 수강료·추가할인 없음 → 10만 또는 30만
+    const correctionMode = document.getElementById('correction_mode')?.value === 'again' ? 'again' : 'new';
+    const correctionFee = !correctionEnabled ? 0 : ((fixday || (restart && correctionMode === 'again')) ? 0 : 200000);
+    const basePrice = restart ? 0 : 1000000;
+    const examSupport = restart ? 0 : 210000;
+    const additionalDiscount = restart ? 0 : (fixday ? FIXDAY_DISCOUNT : (parseInt(document.getElementById('additional_discount')?.value) || 0));
+    const discountReason = fixday ? FIXDAY_DISCOUNT_REASON : (document.querySelector('[name="discount_reason"]')?.value || '');
+    const deposit = 100000;
+    return {
+        restart, fixday, correctionEnabled, correctionMode, correctionFee, basePrice, examSupport,
+        additionalDiscount, discountReason, deposit,
+        finalPrice: basePrice - examSupport + correctionFee - additionalDiscount + deposit,
+        correctionLabel: fixday ? '0원 (픽스데이 무료)' : (correctionFee > 0 ? '+200,000원' : '0원 (다시)')
+    };
+}
+
+// 픽스데이 스위치 켜기·끄기. 켜면 스라첨삭도 켜진다(K32, 끄는 것은 자유). 끄면 켜기 전 할인 칸 값으로 돌아간다.
+function _setFixday(on) {
+    const ctx = _fixdayCtx;
+    if (!ctx || !ctx.visible || !!ctx.on === !!on || _fixdaySwitchBlocked()) return;
+    const d = document.getElementById('additional_discount');
+    const r = document.querySelector('[name="discount_reason"]');
+    if (on) {
+        ctx.prev = { amount: d ? d.value : 0, reason: r ? r.value : '' };
+        ctx.on = true;
+        if (document.getElementById('correction_enabled')?.value !== 'true') toggleOptionSwitch('correction_enabled');
+    } else {
+        if (d) d.value = ctx.prev ? ctx.prev.amount : 0;
+        if (r) r.value = ctx.prev ? ctx.prev.reason : '';
+        ctx.prev = null;
+        ctx.on = false;
+        _applyPriceState();
+        // 끈 뒤에는 학생 유형 규칙(무료 분석 5만 원)을 다시 적용 — 0번을 고를 때와 같은 함수
+        _syncPromoDiscount();
+        return;
+    }
+    _applyPriceState();
+}
+
+// 스위치 모양·눌림 여부·안내 글·할인 칸 잠금을 한 번에 맞추고 가격을 다시 계산한다.
+// 부르는 곳: 처음 그릴 때, 스위치, 결과 변경(setRejectionUIState 끝), 수정 모드(editAnalysis 끝).
+// 스위치를 지금 바꿀 수 없는지: 보낸 분석(수정 모드 전) · 동의·기한 지남 잠금 · 거부/조건부승인. 모양(_applyPriceState)과 동작(_setFixday)이 같이 쓴다.
+function _fixdaySwitchBlocked() {
+    const ctx = _fixdayCtx || {};
+    const readOnlyNow = !!(_promoToggleCtx && _promoToggleCtx.hasAnalysis) && !_analysisEditing;
+    const status = _currentAnalysisStatus();
+    return readOnlyNow || !!ctx.lockReason || status === '거부' || status === '조건부승인';
+}
+
+function _applyPriceState() {
+    const ctx = _fixdayCtx || {};
+    const bar = document.getElementById('fixdayPriceBar');
+    if (bar && ctx.visible) {
+        const off = _fixdaySwitchBlocked();
+        const sw = document.getElementById('fixdaySwitch');
+        if (sw) {
+            sw.style.pointerEvents = off ? 'none' : 'auto';
+            sw.style.opacity = off ? '0.6' : '1';
+            sw.setAttribute('aria-checked', ctx.on ? 'true' : 'false');
+        }
+        const track = document.getElementById('fixday_track');
+        const knob = document.getElementById('fixday_knob');
+        if (track) track.style.background = ctx.on ? '#7c68a8' : '#cbd5e1';
+        if (knob) knob.style.left = ctx.on ? '23px' : '3px';
+        const stateText = document.getElementById('fixdayStateText');
+        if (stateText) stateText.textContent = ctx.on ? '켜짐' : '꺼짐';
+        const note = document.getElementById('fixdayNote');
+        if (note) {
+            note.textContent = ctx.lockReason
+                ? ctx.lockReason
+                : (ctx.on ? '수강료 690,000원 · 스라첨삭 무료 · 추가 할인 칸 잠김' : '켜면 수강료 690,000원 · 스라첨삭 무료');
+        }
+        const d = document.getElementById('additional_discount');
+        const r = document.querySelector('[name="discount_reason"]');
+        [d, r].forEach(el => {
+            if (!el) return;
+            el.readOnly = !!ctx.on;
+            el.style.opacity = ctx.on ? '0.6' : '';
+        });
+        if (ctx.on) {
+            if (d) d.value = FIXDAY_DISCOUNT;
+            if (r) r.value = FIXDAY_DISCOUNT_REASON;
+        }
+    }
+    if (document.getElementById('displayFinalPrice')) calculateModalPrice();
+}
+
+// 가격 칸 스위치 + 올해 등록 N/10·이름(K15). 열린 회차가 없으면 오른쪽 칸은 없다.
+function _fixdayPriceBarHtml(ctx) {
+    if (!ctx || !ctx.visible) return '';
+    const st = _fixdayStatus;
+    const openCur = (st && st.open && st.current) ? st.current : null;
+    const names = (_fixdayNames || []).map(n => escapeHtml(n.name || '-') + (n.deleted ? ' <span style="color:#a53b22;">(삭제)</span>' : '')).join(' · ');
+    const seats = openCur ? `
+        <div style="flex:0 1 240px; background:#f6f3fa; border-radius:12px; padding:12px 14px; text-align:right;">
+            <div style="font-size:11.5px; color:#7c6a99;">올해 픽스데이 등록 <span style="color:#94a3b8;">(입금 확인 기준)</span></div>
+            <div style="font-size:20px; font-weight:700; color:#4c1d95; margin:2px 0 4px; font-variant-numeric:tabular-nums;">${openCur.filled} / ${openCur.seats}</div>
+            <div style="font-size:11.5px; color:#64748b; line-height:1.6;">${names || '아직 없음'}</div>
+        </div>` : '';
+    return `
+        <div id="fixdayPriceBar" style="display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding-bottom:14px; margin-bottom:6px; border-bottom:1px solid #f1f5f9;">
+            <div style="flex:1 1 220px;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="font-weight:700; font-size:14px; color:#1e293b;">픽스데이 가격</span>
+                    <span id="fixdaySwitch" role="switch" aria-checked="false" onclick="_setFixday(!(_fixdayCtx && _fixdayCtx.on))" style="position:relative; display:inline-block; width:44px; height:24px; cursor:pointer; flex-shrink:0;">
+                        <span id="fixday_track" style="position:absolute; inset:0; border-radius:24px; background:#cbd5e1; transition:0.3s;"></span>
+                        <span id="fixday_knob" style="position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:0.3s; box-shadow:0 1px 3px rgba(0,0,0,0.2);"></span>
+                    </span>
+                    <span id="fixdayStateText" style="font-size:12px; color:#64748b;">꺼짐</span>
+                </div>
+                <div id="fixdayNote" style="font-size:12px; color:#64748b; margin-top:6px;"></div>
+            </div>
+            ${seats}
+        </div>`;
+}
+
 function _formatKstShort(ms) {
     return new Date(ms).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 }
@@ -126,6 +259,22 @@ function _agreeRestartNotice(merged) {
 function _onStudentTypeChange() {
     const type = _formStudentType();
     const ctx = _promoToggleCtx || {};
+    _syncPromoDiscount();
+    // 기간 칸: 무료 분석으로 바꾸면 처음 값(처음 보내는 무료 분석은 기본값 없음), 수강 희망은 24
+    document.querySelectorAll('#windowOptionsContainer input[name="agree_window"]').forEach(r => {
+        r.checked = type === 'free'
+            ? (ctx.freeWindowDefault != null && Number(r.value) === ctx.freeWindowDefault)
+            : Number(r.value) === 24;
+    });
+    _applyTypeWindowState();
+}
+
+// 할인 칸의 5만 원 자동 채움(학생 유형 기준). 부르는 곳: 0번 선택 변경, 픽스데이 끄기(_setFixday).
+// 픽스데이가 켜져 있으면 할인은 픽스데이가 정하므로 건드리지 않는다(할인 출처는 없음 | 5만 | 픽스데이 중 하나).
+function _syncPromoDiscount() {
+    if (_fixdayCtx && _fixdayCtx.visible && _fixdayCtx.on) return;
+    const type = _formStudentType();
+    const ctx = _promoToggleCtx || {};
     const status = _currentAnalysisStatus();
     const discountEl = document.getElementById('additional_discount');
     const reasonEl = document.querySelector('[name="discount_reason"]');
@@ -154,13 +303,6 @@ function _onStudentTypeChange() {
         // 보낸 학생을 수강 희망으로: 학생이 본 할인은 유지
         calculateModalPrice();
     }
-    // 기간 칸: 무료 분석으로 바꾸면 처음 값(처음 보내는 무료 분석은 기본값 없음), 수강 희망은 24
-    document.querySelectorAll('#windowOptionsContainer input[name="agree_window"]').forEach(r => {
-        r.checked = type === 'free'
-            ? (ctx.freeWindowDefault != null && Number(r.value) === ctx.freeWindowDefault)
-            : Number(r.value) === 24;
-    });
-    _applyTypeWindowState();
 }
 
 // 0번 질문·기간 칸·추천 이유 칸·잠금·예약 버튼·안내를 한 번에 맞춘다.
@@ -562,13 +704,27 @@ function _formatResumeDeadline(ms) {
 // 모달 열기
 async function openManageModal(appId) {
     try {
-        // 데이터 로드
-        const app = await supabaseAPI.getById('applications', appId);
+        // 데이터 로드 (픽스데이 상태도 같이. 조회가 실패하면 닫힘으로 처리되어 나머지는 그대로)
+        const [app, fxStatus] = await Promise.all([
+            supabaseAPI.getById('applications', appId),
+            (typeof fetchFixdayStatus === 'function') ? fetchFixdayStatus() : Promise.resolve(null)
+        ]);
         if (!app) {
             alert('❌ 신청서를 불러올 수 없습니다.');
             return;
         }
         currentManageApp = app;
+        _fixdayStatus = fxStatus;
+        _fixdayNames = [];
+        const _openRound = (typeof fixdayOpenRoundId === 'function') ? fixdayOpenRoundId(fxStatus) : null;
+        if (_openRound) {
+            try {
+                _fixdayNames = await supabaseAPI.query('applications', {
+                    'fixday_round_id': `eq.${_openRound}`, 'deposit_confirmed_by_admin': 'eq.true',
+                    'select': 'name,deleted', 'order': 'deposit_confirmed_by_admin_at.asc'
+                }) || [];
+            } catch (e) { console.warn('[fixday] 등록 이름 조회 실패(무시):', e); }
+        }
 
         // 연장 시작일 자동값(진도 기반) 미리 계산 — 연장 미적용 학생만
         if (app.correction_enabled && !(app.extension_enabled && app.extension_start_date)) {
@@ -1166,6 +1322,26 @@ function loadModalAnalysisTab(app) {
         restart: isRestartStudent,
         auto: null
     };
+    // 픽스데이 스위치: 열린 회차가 있거나 이 신청서에 회차가 저장돼 있을 때만 보인다(재시작은 안 보임).
+    //  처음 값: 새 분석(분석 없음 + 예약 초안 없음)이고 열려 있으면 켜짐(K19), 그 밖에는 저장된 가격 구조(isFixdayPriced).
+    const fxSource = hasPendingDraft
+        ? Object.assign({}, app, {
+            fixday_round_id: ('fixday_round_id' in pendingPayload) ? pendingPayload.fixday_round_id : app.fixday_round_id,
+            correction_fee: ('correction_fee' in pendingPayload) ? pendingPayload.correction_fee : app.correction_fee
+        })
+        : app;
+    const fxOpenRound = (typeof fixdayOpenRoundId === 'function') ? fixdayOpenRoundId(_fixdayStatus) : null;
+    const fxSavedRound = fxSource.fixday_round_id || null;
+    const fxNew = !hasAnalysis && !hasPendingDraft;
+    const fxVisible = !isRestartStudent && !!(fxOpenRound || fxSavedRound);
+    _fixdayCtx = {
+        visible: fxVisible,
+        on: fxVisible && !fxNew && typeof isFixdayPriced === 'function' && isFixdayPriced(fxSource),
+        defaultOn: fxVisible && fxNew && !!fxOpenRound,
+        roundId: fxSavedRound || fxOpenRound,
+        lockReason: incentiveLockReason,
+        prev: null
+    };
     // 프로모션 승인 제안의 빈 추가 할인 칸에만 50,000원 / 사유 '금액 조정'을 미리 채운다.
     //  - 대상: 프로모션이며 할인 칸이 비어 있고(0/없음), 아직 승인 공개 전(신규·AI초안·예약 초안·조건부/거부에서 승인 전환).
     //  - 제외: 이미 승인 공개된 행(과거 금액 보존), 기존 양수 할인(수동 입력 보존), 일반 학생(무영향).
@@ -1501,7 +1677,7 @@ function loadModalAnalysisTab(app) {
                     <!-- 스라첨삭 -->
                     <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; gap: 12px;">
                         <div>
-                            <div style="font-weight: 600; font-size: 14px; color: #1e293b;">스라첨삭 <span style="font-size: 12px; color: #3b82f6; font-weight: 500;">+200,000원</span></div>
+                            <div style="font-weight: 600; font-size: 14px; color: #1e293b;">스라첨삭 <span id="correctionOptionPrice" style="font-size: 12px; color: #3b82f6; font-weight: 500;">+200,000원</span></div>
                             <div style="font-size: 12px; color: #64748b; margin-top: 2px;">학생 희망: <strong>${app.preferred_correction === '신청희망' ? '신청희망' : app.preferred_correction === '신청' ? '신청희망' : app.preferred_correction === '미신청' ? '미신청' : '미선택'}</strong></div>
                         </div>
                         <input type="hidden" name="correction_enabled" id="correction_enabled" value="${fillCorrectionEnabled ? 'true' : 'false'}">
@@ -1560,6 +1736,7 @@ function loadModalAnalysisTab(app) {
             <div class="form-group" id="formGroup-price">
                 <label class="form-label">4. 가격 정보</label>
                 <div style="background: #ffffff; padding: 20px 22px; border-radius: 14px; box-shadow: 0 2px 20px rgba(25, 28, 29, 0.05);">
+                    ${_fixdayPriceBarHtml(_fixdayCtx)}
                     <table style="width: 100%; font-size: 14px; border-collapse: collapse;">
                         <tbody>
                         <tr id="priceRowBase" style="${(typeof isRestartApp === 'function' && isRestartApp(app)) ? 'display: none;' : ''}">
@@ -1732,6 +1909,10 @@ function loadModalAnalysisTab(app) {
         const el = document.getElementById(id);
         if (el) el.addEventListener('change', function() { _schedTouched.add(id); });
     });
+
+    // 픽스데이: 새 분석이고 열려 있으면 스위치를 켜서 연다(스라첨삭도 켜짐, K32). 추천 일정이 첨삭을 꺼도 그 뒤에 켜진다.
+    if (_fixdayCtx && _fixdayCtx.defaultOn) _setFixday(true);
+    else _applyPriceState();
 
     // 거부·조건부승인으로 저장된 경우 프로그램/일정/가격 섹션 비활성화 적용
     if (fillStatus === '거부' || fillStatus === '조건부승인') {
@@ -2172,17 +2353,21 @@ async function maybeSendExtensionAlimTalk(userId, extStart) {
 
 // 모달 내 가격 계산
 function calculateModalPrice() {
-    const restart = typeof isRestartApp === 'function' && isRestartApp(currentManageApp);
-    const additionalDiscount = restart ? 0 : (parseInt(document.getElementById('additional_discount').value) || 0);
-    const correctionEnabled = document.getElementById('correction_enabled')?.value === 'true';
-    // 재시작(수강 2): 첨삭 '새로'만 +20만, '다시'는 0원. 수강료·추가할인 없음 → 10만 또는 30만
-    const correctionMode = document.getElementById('correction_mode')?.value || 'new';
-    const correctionFee = correctionEnabled ? ((restart && correctionMode === 'again') ? 0 : 200000) : 0;
-    const basePrice = restart ? 0 : 790000;
-    const deposit = 100000;
-    const finalPrice = basePrice + correctionFee - additionalDiscount + deposit;
+    // 계산은 _modalPriceParts() 한 곳(저장도 같은 함수를 쓴다)
+    const p = _modalPriceParts();
+    const restart = p.restart;
+    const additionalDiscount = p.additionalDiscount;
+    const correctionFee = p.correctionFee;
+    const basePrice = p.basePrice - p.examSupport;
+    const deposit = p.deposit;
+    const finalPrice = p.finalPrice;
     const corrPriceCell = document.querySelector('#correctionPriceRow td:last-child');
-    if (corrPriceCell) corrPriceCell.textContent = correctionFee > 0 ? '+200,000원' : '0원 (다시)';
+    if (corrPriceCell) corrPriceCell.textContent = p.correctionLabel;
+    const corrOptionPrice = document.getElementById('correctionOptionPrice');
+    if (corrOptionPrice) corrOptionPrice.textContent = p.fixday ? '무료 (픽스데이)' : '+200,000원';
+    // 픽스데이면 할인 칸 글자도 상태 값으로 맞춘다(칸은 표시만)
+    const _discEl = document.getElementById('additional_discount');
+    if (p.fixday && _discEl && String(_discEl.value) !== String(FIXDAY_DISCOUNT)) _discEl.value = FIXDAY_DISCOUNT;
     
     document.getElementById('displayAdditionalDiscount').textContent = '-' + additionalDiscount.toLocaleString() + '원';
     document.getElementById('displayFinalPrice').textContent = finalPrice.toLocaleString() + '원';
@@ -2191,7 +2376,7 @@ function calculateModalPrice() {
     // 첨삭 켜고 끌 때마다 같이 바뀜. 저장은 form.reportValidity()를 거치므로 넘으면 저장이 막힌다.
     const discountEl = document.getElementById('additional_discount');
     if (discountEl) {
-        if (restart) {
+        if (restart || p.fixday) {
             discountEl.removeAttribute('max');
             discountEl.setCustomValidity('');
         } else {
@@ -2293,6 +2478,9 @@ function setRejectionUIState(isRejected) {
         const g = document.getElementById(id);
         if (g) g.style.opacity = isRejected ? '0.5' : '';
     });
+
+    // 픽스데이 스위치·할인 칸 잠금을 다시 맞춘다(위에서 할인 칸 disabled를 풀었어도 픽스데이면 잠김 유지)
+    _applyPriceState();
 }
 
 // 모달 내 종료일 계산 (기간 세그먼트 program_duration 기준)
@@ -2438,16 +2626,21 @@ async function saveModalAnalysis(event) {
         if (guardMsg) { alert(guardMsg); return; }
     }
     // 재시작(수강 2, 2026-10-16): 수강료 0 · 시험료 지원 0(유지라서 다시 안 뺌) · 추가할인 0 · 첨삭(새로 20만/다시 0) · 보증금 10만 → 10만 또는 30만
-    const isRestartSave = typeof isRestartApp === 'function' && isRestartApp(currentManageApp);
-    const correctionEnabled = formData.get('correction_enabled') === 'true';
-    const correctionModeRaw = formData.get('correction_mode') || 'new';
-    const correctionMode = !correctionEnabled ? 'none' : (correctionModeRaw === 'again' ? 'again' : 'new');
-    const basePrice = isRestartSave ? 0 : 1000000;
-    const examSupport = isRestartSave ? 0 : 210000;
-    const additionalDiscount = isRestartSave ? 0 : (parseInt(formData.get('additional_discount')) || 0);
-    const correctionFee = correctionEnabled ? ((isRestartSave && correctionMode === 'again') ? 0 : 200000) : 0;
-    const deposit = 100000;
-    const finalPrice = basePrice - examSupport + correctionFee - additionalDiscount + deposit;
+    // 가격은 화면 미리보기와 같은 _modalPriceParts() (픽스데이: 할인 100,000 · 사유 '픽스데이' · 첨삭 0원)
+    const priceParts = _modalPriceParts();
+    const isRestartSave = priceParts.restart;
+    const correctionEnabled = priceParts.correctionEnabled;
+    const correctionMode = !correctionEnabled ? 'none' : priceParts.correctionMode;
+    const basePrice = priceParts.basePrice;
+    const examSupport = priceParts.examSupport;
+    const additionalDiscount = priceParts.additionalDiscount;
+    const correctionFee = priceParts.correctionFee;
+    const finalPrice = priceParts.finalPrice;
+    const discountReasonVal = priceParts.discountReason;
+    // 픽스데이 회차: 잠긴 학생(동의·기한 지남)은 키를 빼서 저장값 유지(E4). 그 밖에는 켜짐이면 회차 번호, 아니면 null(E5).
+    const fixdayFields = (_fixdayCtx && _fixdayCtx.lockReason)
+        ? {}
+        : { fixday_round_id: (!blankProgramFields && priceParts.fixday && _fixdayCtx.roundId) ? _fixdayCtx.roundId : null };
 
     // 프로그램: 기간(fast/standard) × 트랙(regular/australia) 세그먼트 → 기존 캐노니컬 문자열로 재조립.
     // (저장값은 종전과 100% 동일 → 대시보드·계약·테스트룸 등 다운스트림 파싱 로직 무변경)
@@ -2547,8 +2740,9 @@ async function saveModalAnalysis(event) {
             program_price: blankProgramFields ? null : basePrice,
             discount_amount: blankProgramFields ? null : examSupport,
             additional_discount: blankProgramFields ? 0 : additionalDiscount,
-            discount_reason: blankProgramFields ? '' : (formData.get('discount_reason') || ''),
+            discount_reason: blankProgramFields ? '' : discountReasonVal,
             final_price: blankProgramFields ? null : finalPrice,
+            ...fixdayFields,
             schedule_start: blankProgramFields ? null : formData.get('schedule_start'),
             schedule_end: blankProgramFields ? null : formData.get('schedule_end'),
             self_paced: blankProgramFields ? false : selfPacedEnabled,
@@ -2618,8 +2812,9 @@ async function saveModalAnalysis(event) {
         program_price: blankProgramFields ? null : basePrice,
         discount_amount: blankProgramFields ? null : examSupport,
         additional_discount: blankProgramFields ? 0 : additionalDiscount,
-        discount_reason: blankProgramFields ? '' : (formData.get('discount_reason') || ''),
+        discount_reason: blankProgramFields ? '' : discountReasonVal,
         final_price: blankProgramFields ? null : finalPrice,
+        ...fixdayFields,
         schedule_start: blankProgramFields ? null : formData.get('schedule_start'),
         schedule_end: blankProgramFields ? null : formData.get('schedule_end'),
         self_paced: blankProgramFields ? false : selfPacedEnabled,
@@ -3041,6 +3236,8 @@ function editAnalysis() {
         // 학생 유형·동의 기한 칸은 맨 끝에서 맞춘다(위에서 라디오 전체 해제·예약 버튼 다시 켬·결과 칸 잠금을 한 뒤라야
         // 잠긴 학생·다시 신청·수강 희망 24 고정·'다시'일 때 예약 막기가 덮어써지지 않는다)
         _applyTypeWindowState();
+        // 픽스데이 스위치·할인 칸 잠금도 같은 이유로 맨 끝(위에서 모든 칸의 readonly를 풀었다)
+        _applyPriceState();
 
         alert('💡 수정 모드로 전환되었습니다. 내용을 수정한 후 저장 버튼을 눌러주세요.');
     }
@@ -3102,12 +3299,15 @@ async function loadModalContractTab(app) {
                     </label>
                     <select id="contractSelectDropdown" style="width: 100%; box-sizing: border-box; padding: 11px 13px; border: none; border-radius: 8px; background: #eef1f5; outline: none; font-size: 14px; font-family: inherit; margin-bottom: 14px;">
                         <option value="">계약서를 선택하세요...</option>
-                        ${contracts.map(c => {
-                            const typeLabel = (typeof contractTypeLabel === 'function') ? contractTypeLabel(c.contract_type) : (c.contract_type === 'correction' ? '첨삭포함' : '내벨업챌린지');
-                            const recommendType = (typeof contractTypeForApp === 'function') ? contractTypeForApp(app) : (app.correction_enabled ? 'correction' : 'nevelup');   // 재시작은 restart / restart_correction
-                            const isRecommend = (c.contract_type || 'nevelup') === recommendType;
+                        ${(() => {
+                            // 추천 = 학생 동의 때 자동 발송과 같은 규칙(종류 contractTypeForApp + 그 종류의 가장 최근 계약서 1개, E17)
+                            const recommended = latestContractOfType(contracts, contractTypeForApp(app));
+                            return contracts.map(c => {
+                            const typeLabel = contractTypeLabel(c.contract_type);
+                            const isRecommend = !!recommended && c.id === recommended.id;
                             return `<option value="${c.id}" ${isRecommend ? 'selected' : ''}>${c.version} [${typeLabel}] - ${escapeHtml(c.title)}${isRecommend ? ' ✓ 추천' : ''}</option>`;
-                        }).join('')}
+                            }).join('');
+                        })()}
                     </select>
                     
                     <div style="display: flex; gap: 12px;">
@@ -3522,7 +3722,7 @@ async function changeContractBeforeAgreed(appId) {
                 <select id="newContractSelect" style="width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;">
                     <option value="">계약서를 선택하세요...</option>
                     ${contracts.map(c => {
-                        const typeLabel = c.contract_type === 'correction' ? '첨삭포함' : '내벨업챌린지';
+                        const typeLabel = contractTypeLabel(c.contract_type);
                         return `<option value="${c.id}" ${c.id === currentManageApp.contract_template_id ? 'selected' : ''}>
                             ${c.version} [${typeLabel}] - ${escapeHtml(c.title)}
                         </option>`;
