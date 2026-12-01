@@ -1488,7 +1488,7 @@ function getAgreementSection(app) {
     // 만료/임박 안내 한 줄 (id 유지 — 카운트다운 로직이 갱신)
     const deadlineMsg = chipExpired
         ? `<div id="analysisCountdownMsg" style="font-size: 13px; color: #a53b22; font-weight: 600; margin-top: 4px;"><i class="fas fa-triangle-exclamation"></i> 시간이 초과되었습니다. 관리자에게 문의해주세요.</div>`
-        : (chipUrgent ? `<div id="analysisCountdownMsg" style="font-size: 13px; color: #5b4a7d; font-weight: 500; margin-top: 4px;">기한이 지나면 남은 기간이 줄어서, 목표 점수까지 갈 수 있는지 다시 봐야 해요.</div>` : `<div id="analysisCountdownMsg"></div>`);
+        : (chipUrgent ? `<div id="analysisCountdownMsg" style="font-size: 13px; color: #5b4a7d; font-weight: 500; margin-top: 4px;">기한이 지나면 남은 기간이 줄어서, 목표 점수까지 갈 수 있는지 다시 승인을 받으셔야 합니다.</div>` : `<div id="analysisCountdownMsg"></div>`);
 
     // 만료(chipExpired) → 체크박스+제출버튼 대신 '이어서 진행 요청' 블록(Step 5a).
     // 만료 && 미요청 → 재개 요청 블록 / 만료 && 요청됨 → '확인 중'.
