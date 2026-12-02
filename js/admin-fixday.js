@@ -59,7 +59,7 @@ function _fixdayStartHtml(contract) {
             <div style="flex:1;">
                 <input id="fixdayInfoUrl" type="url" placeholder="https://blog.naver.com/…" oninput="_fixdaySyncStartButton()"
                        style="width:100%; box-sizing:border-box; padding:9px 10px; border:none; border-radius:8px; background:#eef1f5; font-size:13px; font-family:inherit;">
-                <div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">메인 첫 화면 한 줄의 화살표가 이 글로 가요. 글을 게시한 뒤 넣어 주세요.</div>
+                <div style="font-size:11.5px; color:#94a3b8; margin-top:4px;">이번 픽스데이 블로그 글 주소(기록용). 글을 게시한 뒤 넣어 주세요. 메인 한 줄은 공홈 안 픽스데이 안내(fixday.html)로 가요.</div>
             </div>
         </div>
         <div style="font-size:12px; margin-top:12px;">${contractLine}</div>

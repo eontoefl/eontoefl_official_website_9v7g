@@ -671,7 +671,7 @@
 
     <!-- Section 1: Hero -->
     <section class="section-hero">
-        <div class="section-inner"><h1 class="hero-headline">이온토플이 처음이라면,<br>오늘은 신청하지 마세요.</h1><p class="hero-sub-a">입문서부터 천천히 읽어 보고 오셔도 늦지 않아요.</p><p class="hero-id-a">사교육도, 독학도 다 해본 사람이 만든 토플 공부법입니다.</p><div class="fd-line" id="fixdayLine"><span class="fd-float"><a class="fd-wrap" href="#" target="_blank" rel="noopener"><span class="fd-chip"><span class="fd-live"><i></i><i></i></span><span>지금은 <b>이온토플 픽스데이</b> 기간이에요 <span class="fd-m">· 승인된 분만 등록할 수 있어요</span></span><span class="fd-ch"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></a></span></div></div>
+        <div class="section-inner"><h1 class="hero-headline">이온토플이 처음이라면,<br>오늘은 신청하지 마세요.</h1><p class="hero-sub-a">입문서부터 천천히 읽어 보고 오셔도 늦지 않아요.</p><p class="hero-id-a">사교육도, 독학도 다 해본 사람이 만든 토플 공부법입니다.</p><div class="fd-line" id="fixdayLine"><span class="fd-float"><a class="fd-wrap" href="fixday.html"><span class="fd-chip"><span class="fd-live"><i></i><i></i></span><span>지금은 <b>이온토플 픽스데이</b> 기간이에요 <span class="fd-m">· 승인된 분만 등록할 수 있어요</span></span><span class="fd-ch"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></a></span></div></div>
     </section>
 
     <!-- Section 3: Challenge -->
@@ -841,7 +841,7 @@
 <script src="js/common.js"></script>
 <script src="js/main.js"></script>
 <script>
-/* 픽스데이 한 줄: 공개 조회 fixday_status() 가 열림이면 보이고 화살표는 회차의 안내 글 주소로. 닫힘·실패면 아무것도 안 보임(K17). */
+/* 픽스데이 한 줄: 공개 조회 fixday_status() 가 열림이면 보이고, 누르면 같은 탭에서 공홈 안 픽스데이 안내(fixday.html)로. 닫힘·실패면 아무것도 안 보임(K17). */
 (function(){
   var box = document.getElementById('fixdayLine'); if (!box) return;
   var url = window.SUPABASE_URL || SUPABASE_URL, key = window.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY;
@@ -849,9 +849,6 @@
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(st){
       if (!st || !st.open || !st.current) return;
-      var u = st.current.info_url || '';
-      if (!/^https:\/\/[^\s<>"']+$/.test(u)) return;
-      box.querySelector('a').href = u;
       box.classList.add('on');
     }).catch(function(){});
 })();
