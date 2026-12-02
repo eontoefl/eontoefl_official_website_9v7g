@@ -27,9 +27,10 @@
   .page-header h1 { color: #1e293b; }
   .page-header p { color: #64748b; }
   .fdp, .fdp-closed { display: none; }
-  /* 배경: 내벨업챌린지(programs.html)와 같은 라일락 한 색. 구간마다 흰/연보라 바꾸던 것은 끔. */
-  .fdp.on, .fdp-closed.on { background: #f3eef3 !important; }
-  .fdp section.lav { background: transparent !important; }
+  /* 배경: 배너(흰색) 바로 아래는 내벨업챌린지처럼 라일락 #f3eef3, 그다음부터 흰색·라일락 번갈아. */
+  .fdp.on section { background: #f3eef3; }
+  .fdp.on section.lav { background: #ffffff; }
+  .fdp-closed.on { background: #f3eef3 !important; }
   /* 스크롤하면 아래에서 살짝 떠오르며 나타남: 내벨업챌린지(.cl-fade-in, program-challenge.js)와 같은 값 */
   .fdp .fd-fade { opacity: 0; transform: translateY(24px); transition: opacity 0.7s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.7s cubic-bezier(0.25, 0.1, 0.25, 1); }
   .fdp .fd-fade.visible { opacity: 1; transform: translateY(0); }
