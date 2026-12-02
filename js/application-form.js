@@ -356,6 +356,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     // 재시작(수강 2) 모드: 안내 띠 + 수강 1에서 주소·계좌 미리 채움
     if (applicationState.restartOf) applyRestartMode(applicationState.restartOf);
 
+    // 픽스데이 진행 중이면 머리 안내 한 줄 + 스라첨삭 칸 문구(재시작 신청서는 픽스데이 대상이 아니라 그대로)
+    applyFixdayFormNotes();
+
     // 초기 상태: 비활성 탭의 required 해제
     cleanupInactiveTabRequired();
 
@@ -2232,6 +2235,94 @@ function applyRestartMode(prevApp) {
 }
 
 /**
+ * 픽스데이 진행 중 신청서 화면(대표 확정 2026-12-02).
+ *   - 머리(.form-header)에 "지금은 픽스데이 기간이에요 · 승인되면 자리가 남아 있을 때 픽스데이로 등록할 수 있어요"(학생 대기 화면과 같은 FIXDAY_COPY).
+ *   - 스라첨삭 칸: "필요하신가요?" + [필요해요][필요 없어요] 두 버튼 + 판단 안내 상자(시안 1). 저장 값은 그대로 신청희망/미신청
+ *     (원래 select를 숨겨 두고 버튼이 그 값을 바꾼다 → 임시저장·복원·수정 모드·관리 화면 모두 그대로).
+ *   - 진행 여부는 화면을 열 때 fixday_status() 한 번. 닫힘·조회 실패·재시작 신청서면 원래 화면 그대로.
+ */
+const FIXDAY_FORM_COPY = {
+    correctionLabel: '스라첨삭 (Speaking & Writing)이 필요하신가요?',
+    correctionNote: '답해주신 건 참고로만 볼게요.<br>개별분석에서 <b>목표 점수까지 꼭 필요하다</b>고 판단되면, 픽스데이로 등록하실 때 무료로 넣어드려요.<br>지금 일정에 버겁거나 없어도 된다고 보이면 넣지 않아요.'
+};
+let _fixdayFormUndo = null;
+
+async function applyFixdayFormNotes() {
+    if (applicationState.restartOf || applicationState.restartForm) return;
+    if (typeof fetchFixdayStatus !== 'function' || typeof fixdayOpenRoundId !== 'function') return;
+    const st = await fetchFixdayStatus();
+    if (!fixdayOpenRoundId(st)) return;
+    if (applicationState.restartOf || applicationState.restartForm) return;   // 조회하는 사이 재시작 화면이 됐으면 그대로
+    const sel = document.querySelector('select[name="preferred_correction"]');
+    const group = sel && sel.closest('.form-group');
+    const header = document.querySelector('.form-header');
+    if (!sel || !group || !header || document.getElementById('fixdayFormHint')) return;
+    const L = (typeof FIXDAY_COPY !== 'undefined') ? FIXDAY_COPY : { waitingLabel: '지금은 픽스데이 기간이에요', waitingLine: '승인되면 자리가 남아 있을 때 픽스데이로 등록할 수 있어요' };
+
+    // 1) 머리 안내 한 줄
+    const hint = document.createElement('p');
+    hint.id = 'fixdayFormHint';
+    hint.style.cssText = 'margin:14px 0 0; text-align:center; font-size:14px; color:#5b4a7d; line-height:1.6; word-break:keep-all;';
+    hint.innerHTML = '<span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:#9480c5; margin-right:8px; vertical-align:2px;"></span>'
+        + '<strong style="color:#4c1d95;">' + L.waitingLabel + '</strong> · ' + L.waitingLine;
+    header.appendChild(hint);
+
+    // 2) 스라첨삭 칸
+    const label = group.querySelector('label');
+    const smalls = Array.from(group.querySelectorAll('small'));
+    const saved = { label: label ? label.innerHTML : '', smallsDisplay: smalls.map(s => s.style.display) };
+    if (label) label.textContent = FIXDAY_FORM_COPY.correctionLabel;
+    smalls.forEach(s => { s.style.display = 'none'; });
+    sel.style.display = 'none';
+    const btnRow = document.createElement('div');
+    btnRow.id = 'fixdayCorrectionButtons';
+    btnRow.style.cssText = 'display:flex; gap:8px;';
+    const choices = [['신청희망', '필요해요'], ['미신청', '필요 없어요']];
+    const buttons = choices.map(([val, text]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.value = val;
+        b.textContent = text;
+        b.style.cssText = 'flex:1; padding:12px 10px; border-radius:10px; font-size:14px; font-family:inherit; cursor:pointer; transition:background .15s, border-color .15s;';
+        b.addEventListener('click', () => {
+            sel.value = (sel.value === val) ? '' : val;   // 같은 것을 다시 누르면 선택 해제(이 칸은 필수가 아님)
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            sel.dispatchEvent(new Event('input', { bubbles: true }));   // 임시저장 트리거
+        });
+        btnRow.appendChild(b);
+        return b;
+    });
+    const paint = () => buttons.forEach(b => {
+        const on = sel.value === b.dataset.value;
+        b.style.border = '1px solid ' + (on ? '#8b6fd0' : '#e2e8f0');
+        b.style.background = on ? '#f5f1fc' : '#fff';
+        b.style.color = on ? '#5b4a7d' : '#64748b';
+        b.style.fontWeight = on ? '700' : '500';
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    // 임시저장 복원·수정 모드는 select.value를 이벤트 없이 바꾸므로, 값이 바뀔 때마다 버튼을 다시 칠한다
+    const proto = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(sel, 'value', { configurable: true, get() { return proto.get.call(this); }, set(v) { proto.set.call(this, v); paint(); } });
+    sel.addEventListener('change', paint);
+    const note = document.createElement('div');
+    note.id = 'fixdayCorrectionNote';
+    note.style.cssText = 'margin-top:8px; color:#5b4a7d; background:#f3eef3; border-radius:8px; padding:10px 12px; line-height:1.65; font-size:12.5px; word-break:keep-all;';
+    note.innerHTML = FIXDAY_FORM_COPY.correctionNote;
+    sel.insertAdjacentElement('afterend', btnRow);
+    btnRow.insertAdjacentElement('afterend', note);
+    paint();
+
+    // 재시작 화면으로 바뀌면(수정 모드에서 늦게 판정) 원래대로 되돌린다
+    _fixdayFormUndo = () => {
+        hint.remove(); btnRow.remove(); note.remove();
+        delete sel.value; sel.style.display = '';
+        if (label) label.innerHTML = saved.label;
+        smalls.forEach((s, i) => { s.style.display = saved.smallsDisplay[i]; });
+        _fixdayFormUndo = null;
+    };
+}
+
+/**
  * 재시작 신청서 화면 정리(대표 확정 2026-10-17). 새로 쓸 때와 수강 2 신청서를 고칠 때 둘 다 쓴다.
  *   - 숨김(빈칸으로 저장, 필수 해제): 머리 안내문 · 직업 · 블로그 글 · 알게 된 경로 · 노트북 준비
  *   - 보이는 섹션 번호 다시 매김
@@ -2241,6 +2332,7 @@ function applyRestartMode(prevApp) {
 function applyRestartFormLayout() {
     if (applicationState.restartForm) return;
     applicationState.restartForm = true;
+    if (typeof _fixdayFormUndo === 'function') _fixdayFormUndo();   // 재시작은 픽스데이 대상이 아님
     const C = (typeof RESTART_COPY !== 'undefined') ? RESTART_COPY : {};
     const esc = (typeof restartEsc === 'function') ? restartEsc : (s => String(s == null ? '' : s));
     const hideWrap = (sel, wrapSel) => {
