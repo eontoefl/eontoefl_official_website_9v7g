@@ -94,7 +94,8 @@ function showFixdayNav() {
             if (!st || !st.open || !st.current) return;
             const a = document.createElement('a');
             a.href = 'fixday.html';
-            a.innerHTML = '<i class="fas fa-calendar-check"></i> 픽스데이';
+            a.className = 'fd-nav';
+            a.innerHTML = '<span class="fd-nav-live"><span class="fd-nav-dot"></span>진행중</span>픽스데이';
             sra.insertAdjacentElement('afterend', a);
         })
         .catch(() => {});

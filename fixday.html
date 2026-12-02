@@ -22,6 +22,10 @@
     <style>
   /* 픽스데이 상세페이지 (2026-12-02, 첨삭 상세페이지 v4 디자인). 모든 규칙은 .fdp 안에서만 적용돼 공홈 메뉴·하단에 영향 없음.
      진행 중이면 본문(.fdp), 종료·조회 실패면 종료 한 줄(.fdp-closed)만 보인다. 조회 전에는 둘 다 숨김. */
+  /* 상단 배너: 프로그램·가격·후기·FAQ 페이지와 같은 흰 배너 */
+  .page-header { background: #ffffff; color: #1e293b; padding: 64px 0 52px 0; border-bottom: 1px solid #eef0f3; }
+  .page-header h1 { color: #1e293b; }
+  .page-header p { color: #64748b; }
   .fdp, .fdp-closed { display: none; }
   .fdp.on { display: block; }
   .fdp-closed.on { display: flex; align-items: center; justify-content: center; text-align: center; padding: 80px 20px; min-height: calc(100vh - 320px); }
@@ -339,6 +343,13 @@
             </div>
         </div>
     </nav>
+
+    <section class="page-header">
+        <div class="container">
+            <h1>이온토플 픽스데이</h1>
+            <p>방학 시작일과 수강료를 미리 픽스하는 날 (1년에 한 번)</p>
+        </div>
+    </section>
 
     <main class="fdp" id="fdpMain">
 <!-- 1 첫 화면 -->

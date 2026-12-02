@@ -1668,3 +1668,11 @@ td:nth-child(5) {
         font-size: 20px;
     }
 }
+
+/* 픽스데이 메뉴: 진행 중일 때만 common.js(showFixdayNav)가 붙인다. 앞의 "● 진행중" 점이 천천히 번진다. */
+.dropdown-menu a.fd-nav { display: flex; align-items: center; gap: 8px; color: #5b4a72; font-weight: 700; }
+.fd-nav-live { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 7px; border-radius: 999px; background: #efe9f8; color: #6c54a8; font-size: 11px; font-weight: 800; line-height: 1.5; letter-spacing: -0.01em; }
+.fd-nav-dot { position: relative; width: 6px; height: 6px; border-radius: 50%; background: #8b6fd0; flex: none; }
+.fd-nav-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #8b6fd0; animation: fd-nav-ring 2.2s ease-out infinite; }
+@keyframes fd-nav-ring { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fd-nav-dot::after { animation: none; } }
