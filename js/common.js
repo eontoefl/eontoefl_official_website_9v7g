@@ -76,7 +76,29 @@ document.addEventListener('DOMContentLoaded', () => {
     initHamburgerMenu();
     hideMaterialsForNonAdmin();
     getFunnelSegment().then(applyFunnelGating).catch(e => console.warn('퍼널 게이팅 실패:', e));
+    showFixdayNav();
 });
+
+// ==================== 픽스데이 메뉴 ====================
+// 상단 '프로그램' 아래(스라첨삭 다음)에 '픽스데이'를 붙인다. 진행 중(공개 조회 fixday_status 열림)일 때만.
+// 종료·자리 다 참·조회 실패면 아무것도 붙이지 않는다(메인 한 줄과 같은 기준).
+function showFixdayNav() {
+    const sra = document.querySelector('.nav-menu .dropdown-menu a[href="programs.html#sra"]');
+    if (!sra) return;
+    const url = window.SUPABASE_URL || (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : '');
+    const key = window.SUPABASE_ANON_KEY || (typeof SUPABASE_ANON_KEY !== 'undefined' ? SUPABASE_ANON_KEY : '');
+    if (!url || !key) return;
+    fetch(url + '/rest/v1/rpc/fixday_status', { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: '{}' })
+        .then(r => r.ok ? r.json() : null)
+        .then(st => {
+            if (!st || !st.open || !st.current) return;
+            const a = document.createElement('a');
+            a.href = 'fixday.html';
+            a.innerHTML = '<i class="fas fa-calendar-check"></i> 픽스데이';
+            sra.insertAdjacentElement('afterend', a);
+        })
+        .catch(() => {});
+}
 
 // ==================== 입문서 → 개별분석 퍼널 게이팅 ====================
 // 외부에 노출된 모든 '신청' 진입점을 사용자 상태에 따라 재지정한다.
