@@ -27,6 +27,13 @@
   .page-header h1 { color: #1e293b; }
   .page-header p { color: #64748b; }
   .fdp, .fdp-closed { display: none; }
+  /* 배경: 내벨업챌린지(programs.html)와 같은 라일락 한 색. 구간마다 흰/연보라 바꾸던 것은 끔. */
+  .fdp.on, .fdp-closed.on { background: #f3eef3 !important; }
+  .fdp section.lav { background: transparent !important; }
+  /* 스크롤하면 아래에서 살짝 떠오르며 나타남: 내벨업챌린지(.cl-fade-in, program-challenge.js)와 같은 값 */
+  .fdp .fd-fade { opacity: 0; transform: translateY(24px); transition: opacity 0.7s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.7s cubic-bezier(0.25, 0.1, 0.25, 1); }
+  .fdp .fd-fade.visible { opacity: 1; transform: translateY(0); }
+  @media (prefers-reduced-motion: reduce) { .fdp .fd-fade { opacity: 1; transform: none; transition: none; } }
   .fdp.on { display: block; }
   .fdp-closed.on { display: flex; align-items: center; justify-content: center; text-align: center; padding: 80px 20px; min-height: calc(100vh - 320px); }
   .fdp-closed h1 { font-family: 'Wanted Sans', 'Noto Sans KR', sans-serif; font-size: 30px; font-weight: 800; color: #5B4A7D; letter-spacing: -0.02em; margin: 0; }
@@ -646,7 +653,22 @@
     /* 픽스데이 진행 중(fixday_status 열림)이면 본문, 아니면(종료·자리 다 참·조회 실패) 종료 한 줄. */
     (function () {
         var url = window.SUPABASE_URL || SUPABASE_URL, key = window.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY;
-        function show(open) { document.getElementById(open ? 'fdpMain' : 'fdpClosed').classList.add('on'); }
+        function show(open) { document.getElementById(open ? 'fdpMain' : 'fdpClosed').classList.add('on'); if (open) fadeIn(); }
+        /* 내벨업챌린지와 같은 방식: 화면에 12% 들어오면 나타나고, 같은 묶음 안에서는 0.08초씩 차례로(최대 0.4초). */
+        function fadeIn() {
+            var els = document.querySelectorAll('#fdpMain section .wrap > *');
+            if (!('IntersectionObserver' in window)) return;
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) {
+                    if (!en.isIntersecting) return;
+                    var sibs = Array.prototype.filter.call(en.target.parentElement.children, function (x) { return x.classList.contains('fd-fade'); });
+                    var d = Math.min(sibs.indexOf(en.target) * 80, 400);
+                    setTimeout(function () { en.target.classList.add('visible'); }, d);
+                    io.unobserve(en.target);
+                });
+            }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+            els.forEach(function (el) { el.classList.add('fd-fade'); io.observe(el); });
+        }
         fetch(url + '/rest/v1/rpc/fixday_status', { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: '{}' })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (st) { show(!!(st && st.open && st.current)); })
