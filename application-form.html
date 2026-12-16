@@ -23,7 +23,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/page-layout.css">
-    <link rel="stylesheet" href="css/application-form.css?v=12">
+    <link rel="stylesheet" href="css/application-form.css?v=20261216_goal">
 </head>
 <body>
     <!-- 상단 진행 표시 (폼 스크롤 진행도) -->
@@ -408,137 +408,125 @@
 
                 <!-- 일반 토플 목표 점수 (신점수 1-6 레벨) -->
                 <div id="newTargetSection" class="version-content active">
-                    <div class="notice-box" style="border-left: 3px solid #e0c079; padding: 0.15rem 0 0.15rem 14px; margin-bottom: 20px;">
-                        <div style="display: flex; align-items: flex-start; gap: 12px;">
-                            <i class="fas fa-circle-info" style="color: #b45309; font-size: 18px; margin-top: 2px;"></i>
-                            <div style="flex: 1;">
-                                <p style="margin: 0; line-height: 1.7; color: #64748b;">
-                                    2026년 1월 21일부터 TOEFL은 <strong>1-6 레벨</strong>로만 채점됩니다. 성적표 하단에 작게 표시되는 0-120점은 별도 채점이 아니라 <strong>환산표에 따른 자동 표기</strong>입니다. 지원 기관이 아직 0-120점 기준으로 안내하더라도, 아래 괄호의 기존 점수를 참고해 선택해주세요.
-                                </p>
+                    <div class="tg-notice">
+                        <i class="fas fa-circle-info"></i>
+                        <p>지원 기관이 0-120점으로 안내한다면 <strong>괄호 안 기존 점수</strong>를 보고 골라주세요.</p>
+                    </div>
+
+                    <div class="tg-two">
+                        <div class="form-group">
+                            <label><span class="tg-n c">1</span>지원 기관이 요구하는 최소 점수 (Overall) <span class="tg-req">*</span></label>
+                            <select name="target_cutoff_new">
+                                <option value="">선택해주세요</option>
+                                <option value="2">2.0 (기존 28점 이하)</option>
+                                <option value="2.5">2.5 (기존 29~38점)</option>
+                                <option value="3">3.0 (기존 39~51점)</option>
+                                <option value="3.5">3.5 (기존 52~65점)</option>
+                                <option value="4">4.0 (기존 66~80점)</option>
+                                <option value="4.5">4.5 (기존 81~90점)</option>
+                                <option value="5">5.0 (기존 91~100점)</option>
+                                <option value="5.5">5.5 (기존 101~110점)</option>
+                                <option value="6">6.0 (기존 111~120점)</option>
+                            </select>
+                            <label class="tg-check"><input type="checkbox" id="noTargetScore" name="no_target_score">커트라인이 없거나 아직 몰라요</label>
+                            <small>여러 곳에 지원한다면 가장 낮은 요구 점수를 골라주세요. 더 높은 곳은 2번 칸에 적어주세요.</small>
+                        </div>
+                        <div class="form-group">
+                            <label><span class="tg-n w">2</span>내가 받고 싶은 점수 (Overall) <span class="tg-req">*</span></label>
+                            <select name="target_wish_new">
+                                <option value="">선택해주세요</option>
+                                <option value="2">2.0 (기존 28점 이하)</option>
+                                <option value="2.5">2.5 (기존 29~38점)</option>
+                                <option value="3">3.0 (기존 39~51점)</option>
+                                <option value="3.5">3.5 (기존 52~65점)</option>
+                                <option value="4">4.0 (기존 66~80점)</option>
+                                <option value="4.5">4.5 (기존 81~90점)</option>
+                                <option value="5">5.0 (기존 91~100점)</option>
+                                <option value="5.5">5.5 (기존 101~110점)</option>
+                                <option value="6">6.0 (기존 111~120점)</option>
+                            </select>
+                            <label class="tg-check"><input type="checkbox" id="targetWishSame" name="ui_wish_same">커트라인만 넘으면 돼요</label>
+                        </div>
+                    </div>
+
+                    <div class="tg-read none" id="targetRead"></div>
+
+                    <div class="tg-secrow">
+                        <label class="tg-check"><input type="checkbox" id="targetSecOn" name="ui_sec_on">영역별 최소 요구 점수도 있어요</label>
+                        <div class="tg-secpanel" id="targetSecPanel" style="display: none;">
+                            <div class="score-group">
+                                <div class="form-group">
+                                    <label>Reading</label>
+                                    <select name="target_reading_new">
+                                        <option value="">선택</option>
+                                        <option value="1">1.0</option>
+                                        <option value="1.5">1.5</option>
+                                        <option value="2">2.0</option>
+                                        <option value="2.5">2.5</option>
+                                        <option value="3">3.0</option>
+                                        <option value="3.5">3.5</option>
+                                        <option value="4">4.0</option>
+                                        <option value="4.5">4.5</option>
+                                        <option value="5">5.0</option>
+                                        <option value="5.5">5.5</option>
+                                        <option value="6">6.0</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Listening</label>
+                                    <select name="target_listening_new">
+                                        <option value="">선택</option>
+                                        <option value="1">1.0</option>
+                                        <option value="1.5">1.5</option>
+                                        <option value="2">2.0</option>
+                                        <option value="2.5">2.5</option>
+                                        <option value="3">3.0</option>
+                                        <option value="3.5">3.5</option>
+                                        <option value="4">4.0</option>
+                                        <option value="4.5">4.5</option>
+                                        <option value="5">5.0</option>
+                                        <option value="5.5">5.5</option>
+                                        <option value="6">6.0</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Writing</label>
+                                    <select name="target_writing_new">
+                                        <option value="">선택</option>
+                                        <option value="1">1.0</option>
+                                        <option value="1.5">1.5</option>
+                                        <option value="2">2.0</option>
+                                        <option value="2.5">2.5</option>
+                                        <option value="3">3.0</option>
+                                        <option value="3.5">3.5</option>
+                                        <option value="4">4.0</option>
+                                        <option value="4.5">4.5</option>
+                                        <option value="5">5.0</option>
+                                        <option value="5.5">5.5</option>
+                                        <option value="6">6.0</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Speaking</label>
+                                    <select name="target_speaking_new">
+                                        <option value="">선택</option>
+                                        <option value="1">1.0</option>
+                                        <option value="1.5">1.5</option>
+                                        <option value="2">2.0</option>
+                                        <option value="2.5">2.5</option>
+                                        <option value="3">3.0</option>
+                                        <option value="3.5">3.5</option>
+                                        <option value="4">4.0</option>
+                                        <option value="4.5">4.5</option>
+                                        <option value="5">5.0</option>
+                                        <option value="5.5">5.5</option>
+                                        <option value="6">6.0</option>
+                                    </select>
+                                </div>
                             </div>
+                            <small class="tg-hint">0-120점으로 안내된 영역 점수는 바꾸지 말고 추가 설명에 그대로 적어주세요.</small>
                         </div>
                     </div>
-
-                    <div class="form-group">
-                        <label>지원 기관이 요구하는 최소 점수 (Overall) <span style="color: #a53b22; font-weight: 700;">*</span></label>
-                        <select name="target_cutoff_new">
-                            <option value="">선택해주세요</option>
-                            <option value="2">2.0 (기존 28점 이하)</option>
-                            <option value="2.5">2.5 (기존 29~38점)</option>
-                            <option value="3">3.0 (기존 39~51점)</option>
-                            <option value="3.5">3.5 (기존 52~65점)</option>
-                            <option value="4">4.0 (기존 66~80점)</option>
-                            <option value="4.5">4.5 (기존 81~90점)</option>
-                            <option value="5">5.0 (기존 91~100점)</option>
-                            <option value="5.5">5.5 (기존 101~110점)</option>
-                            <option value="6">6.0 (기존 111~120점)</option>
-                        </select>
-                        <small>⚠️ 본인이 받고 싶은 희망 점수가 아닙니다. 지원하는 학교·기관이 공식적으로 요구하는 최소 지원 자격 점수를 선택해주세요. 희망 점수는 아래 '추가 설명'란에 따로 작성해주세요.</small>
-                    </div>
-
-                    <div class="subsection-title">영역별 최소 요구 점수 (있는 경우)</div>
-                    <div class="score-group">
-                        <div class="form-group">
-                            <label>Reading</label>
-                            <select name="target_reading_new">
-                                <option value="">선택</option>
-                                <option value="1">1.0</option>
-                                <option value="1.5">1.5</option>
-                                <option value="2">2.0</option>
-                                <option value="2.5">2.5</option>
-                                <option value="3">3.0</option>
-                                <option value="3.5">3.5</option>
-                                <option value="4">4.0</option>
-                                <option value="4.5">4.5</option>
-                                <option value="5">5.0</option>
-                                <option value="5.5">5.5</option>
-                                <option value="6">6.0</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Listening</label>
-                            <select name="target_listening_new">
-                                <option value="">선택</option>
-                                <option value="1">1.0</option>
-                                <option value="1.5">1.5</option>
-                                <option value="2">2.0</option>
-                                <option value="2.5">2.5</option>
-                                <option value="3">3.0</option>
-                                <option value="3.5">3.5</option>
-                                <option value="4">4.0</option>
-                                <option value="4.5">4.5</option>
-                                <option value="5">5.0</option>
-                                <option value="5.5">5.5</option>
-                                <option value="6">6.0</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Writing</label>
-                            <select name="target_writing_new">
-                                <option value="">선택</option>
-                                <option value="1">1.0</option>
-                                <option value="1.5">1.5</option>
-                                <option value="2">2.0</option>
-                                <option value="2.5">2.5</option>
-                                <option value="3">3.0</option>
-                                <option value="3.5">3.5</option>
-                                <option value="4">4.0</option>
-                                <option value="4.5">4.5</option>
-                                <option value="5">5.0</option>
-                                <option value="5.5">5.5</option>
-                                <option value="6">6.0</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Speaking</label>
-                            <select name="target_speaking_new">
-                                <option value="">선택</option>
-                                <option value="1">1.0</option>
-                                <option value="1.5">1.5</option>
-                                <option value="2">2.0</option>
-                                <option value="2.5">2.5</option>
-                                <option value="3">3.0</option>
-                                <option value="3.5">3.5</option>
-                                <option value="4">4.0</option>
-                                <option value="4.5">4.5</option>
-                                <option value="5">5.0</option>
-                                <option value="5.5">5.5</option>
-                                <option value="6">6.0</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <small style="display: block; margin-top: 10px; color: #64748b; line-height: 1.7;">기관이 영역별 점수를 0-120점 체계(예: Speaking 20점 이상)로 요구하는 경우, 직접 변환하지 말고 아래 '추가 설명'란에 그대로 적어주세요.</small>
-
-                    <details style="margin-top: 14px; margin-bottom: 15px; background: #faf7fa; border-radius: 12px; padding: 10px 16px;">
-                        <summary style="cursor: pointer; font-size: 13px; font-weight: 600; color: #5b4a7d;">영역별 점수 환산표 보기 (ETS 공식 자료)</summary>
-                        <div style="overflow-x: auto; margin-top: 8px;">
-                            <table style="width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.4; text-align: center; min-width: 420px;">
-                                <thead>
-                                    <tr style="background: #e7dce7; color: #3d3345;">
-                                        <th style="padding: 4px 8px; font-weight: 700;">레벨 (1-6)</th>
-                                        <th style="padding: 4px 8px; font-weight: 700;">Reading (0-30)</th>
-                                        <th style="padding: 4px 8px; font-weight: 700;">Listening (0-30)</th>
-                                        <th style="padding: 4px 8px; font-weight: 700;">Speaking (0-30)</th>
-                                        <th style="padding: 4px 8px; font-weight: 700;">Writing (0-30)</th>
-                                    </tr>
-                                </thead>
-                                <tbody style="color: #475569;">
-                                    <tr style="background: #ffffff;"><td style="padding: 2px 8px; font-weight: 700;">6.0</td><td style="padding: 2px 8px;">29-30</td><td style="padding: 2px 8px;">28-30</td><td style="padding: 2px 8px;">28-30</td><td style="padding: 2px 8px;">29-30</td></tr>
-                                    <tr style="background: #faf7fa;"><td style="padding: 2px 8px; font-weight: 700;">5.5</td><td style="padding: 2px 8px;">27-28</td><td style="padding: 2px 8px;">26-27</td><td style="padding: 2px 8px;">27</td><td style="padding: 2px 8px;">27-28</td></tr>
-                                    <tr style="background: #ffffff;"><td style="padding: 2px 8px; font-weight: 700;">5.0</td><td style="padding: 2px 8px;">24-26</td><td style="padding: 2px 8px;">22-25</td><td style="padding: 2px 8px;">25-26</td><td style="padding: 2px 8px;">24-26</td></tr>
-                                    <tr style="background: #faf7fa;"><td style="padding: 2px 8px; font-weight: 700;">4.5</td><td style="padding: 2px 8px;">22-23</td><td style="padding: 2px 8px;">20-21</td><td style="padding: 2px 8px;">23-24</td><td style="padding: 2px 8px;">21-23</td></tr>
-                                    <tr style="background: #ffffff;"><td style="padding: 2px 8px; font-weight: 700;">4.0</td><td style="padding: 2px 8px;">18-21</td><td style="padding: 2px 8px;">17-19</td><td style="padding: 2px 8px;">20-22</td><td style="padding: 2px 8px;">17-20</td></tr>
-                                    <tr style="background: #faf7fa;"><td style="padding: 2px 8px; font-weight: 700;">3.5</td><td style="padding: 2px 8px;">12-17</td><td style="padding: 2px 8px;">13-16</td><td style="padding: 2px 8px;">18-19</td><td style="padding: 2px 8px;">15-16</td></tr>
-                                    <tr style="background: #ffffff;"><td style="padding: 2px 8px; font-weight: 700;">3.0</td><td style="padding: 2px 8px;">6-11</td><td style="padding: 2px 8px;">9-12</td><td style="padding: 2px 8px;">16-17</td><td style="padding: 2px 8px;">13-14</td></tr>
-                                    <tr style="background: #faf7fa;"><td style="padding: 2px 8px; font-weight: 700;">2.5</td><td style="padding: 2px 8px;">4-5</td><td style="padding: 2px 8px;">6-8</td><td style="padding: 2px 8px;">13-15</td><td style="padding: 2px 8px;">11-12</td></tr>
-                                    <tr style="background: #ffffff;"><td style="padding: 2px 8px; font-weight: 700;">2.0</td><td style="padding: 2px 8px;">3</td><td style="padding: 2px 8px;">4-5</td><td style="padding: 2px 8px;">10-12</td><td style="padding: 2px 8px;">7-10</td></tr>
-                                    <tr style="background: #faf7fa;"><td style="padding: 2px 8px; font-weight: 700;">1.5</td><td style="padding: 2px 8px;">2</td><td style="padding: 2px 8px;">2-3</td><td style="padding: 2px 8px;">5-9</td><td style="padding: 2px 8px;">3-6</td></tr>
-                                    <tr style="background: #ffffff;"><td style="padding: 2px 8px; font-weight: 700;">1.0</td><td style="padding: 2px 8px;">0-1</td><td style="padding: 2px 8px;">0-1</td><td style="padding: 2px 8px;">0-4</td><td style="padding: 2px 8px;">0-2</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </details>
                 </div>
 
                 <!-- 호주 토플 목표 점수 (0-120점 유지) -->
@@ -582,10 +570,9 @@
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label>개인 희망 점수 및 추가 설명</label>
-                    <textarea name="target_note" rows="3" placeholder="예: 커트라인은 4.0이지만 개인적으로 4.5 이상 받고 싶습니다. 경쟁률이 높아서 안정권을 노리고 있습니다..." required></textarea>
-                    <small>위 커트라인과 별도로 본인이 개인적으로 달성하고 싶은 점수가 있다면 반드시 적어주세요. 커트라인과 희망 점수가 다를 경우, 두 가지를 모두 파악해야 정확한 분석이 가능합니다.</small>
+                <div class="form-group" id="targetNoteGroup">
+                    <label>추가 설명 <span class="tg-opt">선택</span></label>
+                    <textarea name="target_note" rows="2" placeholder="예: MyBest 점수가 인정됩니다."></textarea>
                 </div>
 
             </div>
@@ -597,60 +584,62 @@
                     <h2>마감 기한</h2>
                 </div>
                 
-                <div class="form-group">
-                    <label>마지막으로 응시 가능한 시험일</label>
-                    <div style="display: flex; gap: 0.5rem; align-items: center;">
-                        <select name="submission_deadline_year" required style="flex: 1;">
-                            <option value="">연도</option>
-                        </select>
-                        <select name="submission_deadline_month" required style="flex: 1;">
-                            <option value="">월</option>
-                            <option value="01">1월</option>
-                            <option value="02">2월</option>
-                            <option value="03">3월</option>
-                            <option value="04">4월</option>
-                            <option value="05">5월</option>
-                            <option value="06">6월</option>
-                            <option value="07">7월</option>
-                            <option value="08">8월</option>
-                            <option value="09">9월</option>
-                            <option value="10">10월</option>
-                            <option value="11">11월</option>
-                            <option value="12">12월</option>
-                        </select>
-                        <select name="submission_deadline_day" style="flex: 1;">
-                            <option value="">일 (선택)</option>
-                        </select>
+                <div class="tg-two">
+                    <div class="form-group">
+                        <label><span class="tg-n c">1</span>마지막으로 응시 가능한 시험일</label>
+                        <div class="tg-date">
+                            <select name="submission_deadline_year" required>
+                                <option value="">연도</option>
+                            </select>
+                            <select name="submission_deadline_month" required>
+                                <option value="">월</option>
+                                <option value="01">1월</option>
+                                <option value="02">2월</option>
+                                <option value="03">3월</option>
+                                <option value="04">4월</option>
+                                <option value="05">5월</option>
+                                <option value="06">6월</option>
+                                <option value="07">7월</option>
+                                <option value="08">8월</option>
+                                <option value="09">9월</option>
+                                <option value="10">10월</option>
+                                <option value="11">11월</option>
+                                <option value="12">12월</option>
+                            </select>
+                            <select name="submission_deadline_day">
+                                <option value="">일 (선택)</option>
+                            </select>
+                        </div>
+                        <small>원하는 시기가 아니라, 최대한 미뤘을 때의 마지막 시험일입니다. 이 날짜로 승인 여부가 결정됩니다.</small>
                     </div>
-                    <small>⚠️ <strong>이 날짜를 기준으로 수강 승인 가능 여부가 결정됩니다.</strong> 개인적으로 원하는 시기가 아니라, <strong>최대한 미루고 미뤘을 때 물리적으로 응시할 수 있는 마지막 시험일(마지노선)</strong>을 적어주세요. 예를 들어 원서 마감이 9월 30일이고 성적 발송에 2주가 걸린다면, 마지노선은 9월 중순입니다. 실제 시험 날짜는 <a href="https://toeflibt.ets.org/home" target="_blank" rel="noopener" style="color: #5b4a7d; font-weight: 700; text-decoration: underline;">ETS 홈페이지</a>에서 확인해주세요.</small>
-                </div>
-                <div class="form-group">
-                    <label>희망 목표 달성 시점</label>
-                    <div style="display: flex; gap: 0.5rem; align-items: center;">
-                        <select name="preferred_completion_year" style="flex: 1;">
-                            <option value="">연도 (선택)</option>
-                        </select>
-                        <select name="preferred_completion_month" style="flex: 1;">
-                            <option value="">월 (선택)</option>
-                            <option value="01">1월</option>
-                            <option value="02">2월</option>
-                            <option value="03">3월</option>
-                            <option value="04">4월</option>
-                            <option value="05">5월</option>
-                            <option value="06">6월</option>
-                            <option value="07">7월</option>
-                            <option value="08">8월</option>
-                            <option value="09">9월</option>
-                            <option value="10">10월</option>
-                            <option value="11">11월</option>
-                            <option value="12">12월</option>
-                        </select>
-                        <select name="preferred_completion_day" style="flex: 1;">
-                            <option value="">일 (선택)</option>
-                        </select>
+                    <div class="form-group">
+                        <label><span class="tg-n w">2</span>목표를 달성하고 싶은 시점 <span class="tg-opt">선택</span></label>
+                        <div class="tg-date">
+                            <select name="preferred_completion_year">
+                                <option value="">연도</option>
+                            </select>
+                            <select name="preferred_completion_month">
+                                <option value="">월</option>
+                                <option value="01">1월</option>
+                                <option value="02">2월</option>
+                                <option value="03">3월</option>
+                                <option value="04">4월</option>
+                                <option value="05">5월</option>
+                                <option value="06">6월</option>
+                                <option value="07">7월</option>
+                                <option value="08">8월</option>
+                                <option value="09">9월</option>
+                                <option value="10">10월</option>
+                                <option value="11">11월</option>
+                                <option value="12">12월</option>
+                            </select>
+                            <select name="preferred_completion_day">
+                                <option value="">일 (선택)</option>
+                            </select>
+                        </div>
                     </div>
-                    <small>위 마지막 응시일과 별개로, 개인적으로 목표 점수를 달성하고 싶은 시기입니다. (선택)</small>
                 </div>
+                <div class="tg-read none" id="deadlineRead"></div>
             </div>
 
             <div class="group-label">지원 동기</div>
@@ -965,7 +954,8 @@
     <script src="js/common.js"></script>
     <script src="js/main.js"></script>
     <script src="js/email-verify.js?v=20261011"></script>
-    <script src="js/application-form.js?v=20261202_fixday"></script>
+    <script src="js/target-goal.js?v=20261216_goal"></script>
+<script src="js/application-form.js?v=20261216_goal"></script>
 
     <!-- 진행 표시: 폼 영역 스크롤 진행도만 계산 (폼 로직·필드와 무관) -->
     <script>

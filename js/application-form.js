@@ -30,50 +30,261 @@ let nicknameComposing = false;
 let applicationAutoSaveTimeout = null;
 let applicationCompleted = false;
 
-// 목표점수 없음 체크박스 토글
-function toggleTargetScore(checked) {
-    const allTargetInputs = document.querySelectorAll(
-        '#newTargetSection input[type="number"], #newTargetSection select, #oldTargetSection input[type="number"], #oldTargetSection select'
-    );
-    const versionTabs = document.querySelectorAll('[data-tab="old-target"], [data-tab="new-target"]');
-    const targetNote = document.querySelector('textarea[name="target_note"]');
+// ===== 목표 점수(6번) · 마감 기한(7번) =====
+// "지금 목표" 판정은 js/target-goal.js 의 targetGoal() 하나가 한다.
+// 여기서는 화면 상태를 맞추고, 같은 판정으로 안내 문장과 제출 검사를 만든다.
+const TG_SECTIONS = ['reading', 'listening', 'writing', 'speaking'];
 
-    if (checked) {
-        // 비활성화 (값은 보존)
-        allTargetInputs.forEach(input => {
-            input.disabled = true;
-            input.required = false;
-            input.style.opacity = '0.4';
-            input.style.pointerEvents = 'none';
-        });
-        versionTabs.forEach(tab => {
-            tab.disabled = true;
-            tab.style.opacity = '0.4';
-            tab.style.pointerEvents = 'none';
-        });
-        if (targetNote) {
-            targetNote.disabled = true;
-            targetNote.required = false;
-            targetNote.style.opacity = '0.4';
-        }
+function tgEls() {
+    const q = (s) => document.querySelector(s);
+    return {
+        cut: q('select[name="target_cutoff_new"]'),
+        wish: q('select[name="target_wish_new"]'),
+        noCut: document.getElementById('noTargetScore'),
+        same: document.getElementById('targetWishSame'),
+        secOn: document.getElementById('targetSecOn'),
+        secPanel: document.getElementById('targetSecPanel'),
+        read: document.getElementById('targetRead'),
+        secs: TG_SECTIONS.map(s => q(`select[name="target_${s}_new"]`))
+    };
+}
+
+/** 화면에 적힌 값을 신청서 한 줄 모양으로 만든다 (targetGoal 입력). 잠긴 칸은 빈 값으로 본다. */
+function readTargetInput() {
+    const el = tgEls();
+    const val = (name) => { const i = document.querySelector(`[name="${name}"]`); return i ? i.value : ''; };
+    const hasScore = document.querySelector('input[name="has_toefl_score"]:checked');
+    const newScoreTab = document.getElementById('newScoreSection');
+    const app = { has_toefl_score: hasScore ? hasScore.value : 'no' };
+    if (newScoreTab && newScoreTab.classList.contains('active')) {
+        app.score_total_new = val('score_total_new');
+        TG_SECTIONS.forEach(s => { app[`score_${s}_new`] = val(`score_${s}_new`); });
     } else {
-        // 활성화
-        allTargetInputs.forEach(input => {
-            input.disabled = false;
-            input.style.opacity = '1';
-            input.style.pointerEvents = 'auto';
-        });
-        versionTabs.forEach(tab => {
-            tab.disabled = false;
-            tab.style.opacity = '1';
-            tab.style.pointerEvents = 'auto';
-        });
-        if (targetNote) {
-            targetNote.disabled = false;
-            targetNote.required = true;
-            targetNote.style.opacity = '1';
-        }
+        app.score_total_old = val('score_total_old');
     }
+    const noCut = !!(el.noCut && el.noCut.checked);
+    const same = !noCut && !!(el.same && el.same.checked);
+    const secOn = !noCut && !!(el.secOn && el.secOn.checked);
+    app.no_target_score = noCut;
+    app.target_cutoff_new = (noCut || !el.cut) ? '' : el.cut.value;
+    TG_SECTIONS.forEach((s, i) => { app[`target_${s}_new`] = (secOn && el.secs[i]) ? el.secs[i].value : ''; });
+    app.target_wish_new = (same || !el.wish) ? '' : el.wish.value;
+    return { app, noCut, same, secOn };
+}
+
+/**
+ * 6번의 지금 상태.
+ * @returns {{kind: 'none'|'ok'|'passed'|'warn', html?: string, block: boolean, alert?: string, focus?: Element}}
+ *   kind·html 은 화면의 안내 문장, block·alert 는 제출 검사.
+ */
+function getTargetStatus() {
+    const oldTab = document.getElementById('oldTargetSection');
+    if (oldTab && oldTab.classList.contains('active')) {
+        // 호주 토플 탭은 그대로: 커트라인(Total)만 필수
+        const oldCut = document.querySelector('[name="target_cutoff_old"]');
+        if (oldCut && oldCut.value.trim() === '') {
+            return { kind: 'none', block: true, alert: '지원 기관이 요구하는 최소 점수(Total)를 입력해주세요.', focus: oldCut };
+        }
+        return { kind: 'none', block: false };
+    }
+    const el = tgEls();
+    if (!el.cut || !el.wish || typeof targetGoal !== 'function') return { kind: 'none', block: false };
+
+    const { app, noCut, same } = readTargetInput();
+    const g = targetGoal(app);
+    const fx = (v) => Number(v).toFixed(1);
+    const jo = (v, a, b) => (Math.round(Number(v) * 10) % 10 === 0 ? a : b);   // 4.0(영)은 받침 있음, 4.5(오)는 없음
+    const C = (v) => `<b class="tg-c">${fx(v)}</b>`;
+    const W = (v) => `<b class="tg-w">${fx(v)}</b>`;
+    const cut = g.cutoff ? g.cutoff.total : null;
+    const wish = g.wish ? g.wish.total : null;
+    const tooLow = () => ({
+        kind: 'warn', html: `현재 점수가 이미 ${W(wish)} 이상이에요. 더 높은 점수를 골라주세요.`,
+        block: true, alert: `현재 점수가 이미 ${fx(wish)} 이상이에요. 내가 받고 싶은 점수를 더 높게 골라주세요.`, focus: el.wish
+    });
+
+    // 커트라인 없음: 받고 싶은 점수가 목표
+    if (noCut) {
+        if (wish === null) return { kind: 'none', block: true, alert: '내가 받고 싶은 점수를 골라주세요.', focus: el.wish };
+        if (!g.now) return tooLow();
+        return { kind: 'ok', html: `${W(wish)}${jo(wish, '을', '를')} 목표로 분석합니다.`, block: false };
+    }
+    if (cut === null) {
+        return { kind: 'none', block: true, focus: el.cut,
+                 alert: "지원 기관이 요구하는 최소 점수를 골라주세요. 없다면 '커트라인이 없거나 아직 몰라요'를 체크해주세요." };
+    }
+
+    const g1 = g.goals[0];                                                       // 목표1 = 커트라인
+    const secRemain = g1.why === 'section_below' || g1.why === 'section_unknown'; // Overall 은 넘었고 영역이 남음
+    const passedHtml = `커트라인 ${C(cut)}${jo(cut, '은', '는')} 이미 넘으셨어요. `;
+    const overallHtml = `Overall ${C(cut)}${jo(cut, '은', '는')} 넘으셨어요. `;
+
+    if (wish === null) {
+        // 이미 넘긴 학생은 받고 싶은 점수가 필수
+        if (g1.met) {
+            return { kind: 'passed', html: passedHtml + '내가 받고 싶은 점수를 골라주세요.', block: true, focus: el.wish,
+                     alert: `커트라인 ${fx(cut)}${jo(cut, '은', '는')} 이미 넘으셨어요. 내가 받고 싶은 점수를 골라주세요.` };
+        }
+        if (!same) {
+            return { kind: 'none', block: true, focus: el.wish,
+                     alert: "내가 받고 싶은 점수를 고르거나, '커트라인만 넘으면 돼요'를 체크해주세요." };
+        }
+        if (secRemain) return { kind: 'ok', html: overallHtml + '영역별 점수까지 넘는 것을 목표로 분석합니다.', block: false };
+        return { kind: 'ok', html: `${C(cut)}${jo(cut, '을', '를')} 목표로 분석합니다.`, block: false };
+    }
+    if (g.wishIgnored) {
+        return { kind: 'warn', html: `받고 싶은 점수는 ${C(cut)}보다 높게 골라주세요.`, block: true, focus: el.wish,
+                 alert: `내가 받고 싶은 점수는 커트라인 ${fx(cut)}보다 높게 골라주세요.` };
+    }
+    if (!g.now) return tooLow();
+    if (g1.met) return { kind: 'passed', html: passedHtml + `${W(wish)}${jo(wish, '을', '를')} 목표로 분석합니다.`, block: false };
+    if (secRemain) return { kind: 'ok', html: overallHtml + `먼저 영역별 점수, 그다음 ${W(wish)} 순서로 분석합니다.`, block: false };
+    return { kind: 'ok', html: `먼저 ${C(cut)}, 그다음 ${W(wish)} 순서로 분석합니다.`, block: false };
+}
+
+function renderRead(box, status, okIcon) {
+    if (!box) return;
+    if (!status.html) { box.className = 'tg-read none'; box.innerHTML = ''; return; }
+    const icon = status.kind === 'passed' ? 'fa-check' : (status.kind === 'warn' ? 'fa-exclamation' : okIcon);
+    box.className = 'tg-read ' + status.kind;
+    box.innerHTML = `<span class="tg-ico"><i class="fas ${icon}"></i></span><div class="tg-say">${status.html}</div>`;
+}
+
+/** 6번 화면 상태 맞추기: 잠금, 고를 수 있는 점수, 영역별 칸, 안내 문장 */
+function syncTargetUI() {
+    const el = tgEls();
+    if (!el.cut || !el.wish || !el.noCut || !el.same || !el.secOn) return;
+
+    // 잠그면 값을 치워 두고 안내 글자를 보여준다. 다시 풀면 치워 둔 값을 되살린다.
+    const setOff = (select, off, offText) => {
+        if (off && !select.disabled) { select.dataset.kept = select.value; select.value = ''; }
+        if (!off && select.disabled) { select.value = select.dataset.kept || ''; delete select.dataset.kept; }
+        select.disabled = off;
+        select.options[0].textContent = off ? offText : '선택해주세요';
+    };
+    const setCheckOff = (cb, off) => { cb.disabled = off; const l = cb.closest('label'); if (l) l.classList.toggle('dis', off); };
+
+    const noCut = el.noCut.checked;
+    setOff(el.cut, noCut, '커트라인 없음');
+
+    // 이미 커트라인을 넘긴 학생은 '커트라인만 넘으면 돼요'를 고를 수 없다
+    const first = (typeof targetGoal === 'function') ? targetGoal(readTargetInput().app).goals[0] : null;
+    const passed = !noCut && !!first && first.kind === 'cutoff' && first.met;
+    if (passed) el.same.checked = false;
+    setCheckOff(el.same, noCut || passed);
+    setOff(el.wish, !noCut && el.same.checked, '커트라인만 넘으면 됨');
+
+    // 받고 싶은 점수는 커트라인보다 높은 것만 고를 수 있다
+    const cutV = noCut ? NaN : parseFloat(el.cut.value);
+    Array.from(el.wish.options).forEach(o => { if (o.value) o.disabled = !isNaN(cutV) && parseFloat(o.value) <= cutV; });
+    if (el.wish.value && el.wish.selectedOptions[0] && el.wish.selectedOptions[0].disabled) el.wish.value = '';
+
+    setCheckOff(el.secOn, noCut);
+    if (el.secPanel) el.secPanel.style.display = (!noCut && el.secOn.checked) ? '' : 'none';
+
+    renderRead(el.read, getTargetStatus(), 'fa-flag');
+}
+
+/** 수정 모드: 목표 점수의 체크박스 3개를 저장된 값에서 되살린다 */
+function restoreTargetChecks(app) {
+    const el = tgEls();
+    if (!el.noCut || !el.same || !el.secOn) return;
+    const has = (v) => v !== null && v !== undefined && v !== '';
+    el.noCut.checked = !!app.no_target_score;
+    el.secOn.checked = TG_SECTIONS.some(s => has(app[`target_${s}_new`]));
+    // 받고 싶은 점수가 비어 있는 신청서(옛 신청서 포함)는 '커트라인만 넘으면 돼요'로 연다.
+    // 이미 커트라인을 넘긴 경우는 syncTargetUI 가 체크를 풀어 점수를 고르게 한다.
+    el.same.checked = !app.no_target_score && has(app.target_cutoff_new) && !has(app.target_wish_new);
+}
+
+// ----- 마감 기한 (7번) -----
+function readDeadlineInput() {
+    const sel = (name) => document.querySelector(`select[name="${name}"]`);
+    const part = (name) => { const s = sel(name); return s && s.value ? parseInt(s.value, 10) : null; };
+    const get = (p) => ({ y: part(p + '_year'), m: part(p + '_month'), d: part(p + '_day') });
+    return { dl: get('submission_deadline'), pf: get('preferred_completion'), sel };
+}
+
+/** 7번의 지금 상태. 모양은 getTargetStatus 와 같다. */
+function getDeadlineStatus() {
+    const { dl, pf, sel } = readDeadlineInput();
+    if (!sel('submission_deadline_year')) return { kind: 'none', block: false };
+
+    // 기준일: 새 신청은 오늘, 수정은 신청한 날
+    const editing = !!applicationState.appliedAt;
+    const appliedRaw = applicationState.appliedAt;
+    const base = editing ? new Date(/^\d+$/.test(String(appliedRaw)) ? Number(appliedRaw) : appliedRaw) : new Date();
+    if (isNaN(base.getTime())) base.setTime(Date.now());
+    base.setHours(0, 0, 0, 0);
+    const firstDay = (o) => new Date(o.y, o.m - 1, o.d || 1);                          // 일을 안 고르면 그 달 1일
+    const lastDay = (o) => o.d ? new Date(o.y, o.m - 1, o.d) : new Date(o.y, o.m, 0);  // 일을 안 고르면 그 달 말일
+    const span = (d) => { const days = Math.round((d - base) / 864e5); return days < 14 ? days + '일' : '약 ' + Math.round(days / 7) + '주'; };
+    const warn = (text, focusName) => ({ kind: 'warn', html: text, block: true, alert: text, focus: sel(focusName) });
+
+    if (!dl.y || !dl.m) {
+        return { kind: 'none', block: true, alert: '마지막으로 응시 가능한 시험일의 연도와 월을 골라주세요.',
+                 focus: sel('submission_deadline_' + (dl.y ? 'month' : 'year')) };
+    }
+    if (lastDay(dl) < base) return warn('마지막 응시일이 이미 지난 날짜입니다. 연도를 확인해주세요.', 'submission_deadline_year');
+
+    const pfAny = pf.y || pf.m || pf.d;
+    if (pfAny && !(pf.y && pf.m)) {
+        return warn('목표를 달성하고 싶은 시점은 연도와 월을 함께 골라주세요. 정하지 않았다면 모두 비워두세요.', 'preferred_completion_' + (pf.y ? 'month' : 'year'));
+    }
+    if (pfAny) {
+        if (firstDay(pf) > lastDay(dl)) return warn('목표를 달성하고 싶은 시점은 마지막 응시일보다 늦을 수 없습니다.', 'preferred_completion_year');
+        if (lastDay(pf) < base) return warn('목표를 달성하고 싶은 시점이 이미 지난 날짜입니다.', 'preferred_completion_year');
+    }
+    if (editing) return { kind: 'none', block: false };   // 남은 기간 문장은 새 신청 때만
+    if (pfAny) {
+        return { kind: 'ok', block: false,
+                 html: `희망 시점까지 <b class="tg-w">${span(lastDay(pf))}</b>, 마지막 응시일까지 <b class="tg-c">${span(lastDay(dl))}</b> 남았습니다.` };
+    }
+    return { kind: 'ok', block: false, html: `마지막 응시일까지 <b class="tg-c">${span(lastDay(dl))}</b> 남았습니다.` };
+}
+
+/** 7번 화면 상태 맞추기: 그 달에 있는 날짜만 고를 수 있게 하고(11월 31일 방지), 안내 문장을 쓴다 */
+function syncDeadlineUI() {
+    const { sel } = readDeadlineInput();
+    ['submission_deadline', 'preferred_completion'].forEach(p => {
+        const y = sel(p + '_year'), m = sel(p + '_month'), d = sel(p + '_day');
+        if (!y || !m || !d) return;
+        const days = (y.value && m.value) ? new Date(parseInt(y.value, 10), parseInt(m.value, 10), 0).getDate() : 31;
+        const keep = (d.value && parseInt(d.value, 10) <= days) ? d.value : '';
+        if (d.options.length - 1 !== days) {
+            while (d.options.length > 1) d.remove(d.options.length - 1);
+            for (let day = 1; day <= days; day++) {
+                const o = document.createElement('option');
+                o.value = String(day).padStart(2, '0');
+                o.textContent = day + '일';
+                d.appendChild(o);
+            }
+        }
+        d.value = keep;
+    });
+    const status = getDeadlineStatus();
+    renderRead(document.getElementById('deadlineRead'), status.kind === 'none' ? { kind: 'none' } : status, 'fa-calendar');
+}
+
+/** 6·7번 연결: 값이 바뀔 때마다 화면 상태와 안내 문장을 다시 맞춘다 */
+function setupTargetAndDeadline() {
+    const form = document.getElementById('applicationForm');
+    if (!form) return;
+    form.addEventListener('change', (e) => {
+        // 영역별 체크를 풀면 적어 둔 영역 점수도 비운다
+        if (e.target && e.target.id === 'targetSecOn' && !e.target.checked) {
+            tgEls().secs.forEach(s => { if (s) s.value = ''; });
+        }
+        syncTargetUI();
+        syncDeadlineUI();
+    });
+    // 3번에서 적는 현재 점수가 바뀌면 안내 문장도 바뀐다
+    form.addEventListener('input', (e) => {
+        if (e.target && /^score_/.test(e.target.name || '')) syncTargetUI();
+    });
+    document.querySelectorAll('.version-tab').forEach(tab => tab.addEventListener('click', () => setTimeout(syncTargetUI, 0)));
+    syncTargetUI();
+    syncDeadlineUI();
 }
 
 // ===== 환불 계좌: 은행/증권사 목록 (브랜드색 원형 배지) =====
@@ -349,6 +560,9 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     // Setup date dropdowns
     setupDateDropdowns();
+
+    // 목표 점수 · 마감 기한: 화면 상태와 안내 문장
+    setupTargetAndDeadline();
 
     // 환불 계좌 — 은행 선택 드롭다운 + 계좌번호 하이픈 처리
     setupBankSelector();
@@ -928,6 +1142,7 @@ function populateFormData(app) {
         'score_reading_old', 'score_listening_old', 'score_speaking_old', 'score_writing_old', 'score_total_old',
         'score_reading_new', 'score_listening_new', 'score_writing_new', 'score_speaking_new', 'score_total_new',
         'target_cutoff_new', 'target_reading_new', 'target_listening_new', 'target_writing_new', 'target_speaking_new',
+        'target_wish_new',
         'target_cutoff_old', 'target_reading_old', 'target_listening_old', 'target_speaking_old', 'target_writing_old'
     ];
 
@@ -937,6 +1152,10 @@ function populateFormData(app) {
             input.value = app[field];
         }
     });
+
+    // 목표 점수의 체크박스 3개는 저장된 값에서 되살린다 (탭 전환보다 먼저)
+    restoreTargetChecks(app);
+    applicationState.appliedAt = app.created_at || null;   // 날짜 검사의 기준일(신청한 날)
 
     // textarea 필드
     const textareaFields = ['writing_sample_1', 'writing_sample_2'];
@@ -1060,14 +1279,11 @@ function populateFormData(app) {
             newTargetSection.querySelectorAll('input, select').forEach(i => i.required = false);
         }
 
-        // 목표점수 없음 체크박스 복원 (탭 전환 후 disabled 처리)
-        if (app.no_target_score) {
-            const noTargetCb = document.getElementById('noTargetScore');
-            if (noTargetCb) {
-                noTargetCb.checked = true;
-                toggleTargetScore(true);
-            }
-        }
+        // 목표 점수 · 마감 기한 화면 상태 맞추기 (탭 전환과 날짜 채우기가 끝난 뒤)
+        syncTargetUI();
+        syncDeadlineUI();
+        // 새 규칙 이전에 낸 신청서는 열자마자 검사에 걸릴 수 있다. 그 항목은 수정 저장을 막지 않는다.
+        applicationState.blockedAtLoad = { target: getTargetStatus().block, deadline: getDeadlineStatus().block };
     }, 100);
 
     // 날짜 필드 (submission_deadline, preferred_completion)
@@ -1644,24 +1860,14 @@ function validateForm() {
         }
     }
 
-    // 목표 점수: 개정후 또는 개정전 Total 중 하나는 입력해야 함
-    // 단, "목표 점수 없음" 체크 시 검증 스킵
-    const noTargetCb = document.getElementById('noTargetScore');
-    const isNoTargetScore = noTargetCb && noTargetCb.checked;
-
-    if (!isNoTargetScore) {
-        const targetCutoffNew = document.querySelector('[name="target_cutoff_new"]');
-        const targetCutoffOld = document.querySelector('[name="target_cutoff_old"]');
-        const hasNewTarget = targetCutoffNew && targetCutoffNew.value.trim() !== '';
-        const hasOldTarget = targetCutoffOld && targetCutoffOld.value.trim() !== '';
-
-        if (!hasNewTarget && !hasOldTarget) {
-            alert('목표 점수의 커트라인(Total)을 일반 토플 또는 호주 토플 중 하나는 입력해주세요.');
-            // 현재 활성 탭의 커트라인 필드에 포커스
-            const activeTarget = document.querySelector('.version-content.active [name="target_cutoff_new"], .version-content.active [name="target_cutoff_old"]');
-            if (activeTarget) activeTarget.focus();
-            return false;
-        }
+    // 목표 점수 · 마감 기한: 화면에 보이는 안내와 같은 판정으로 막는다
+    const blockedAtLoad = applicationState.blockedAtLoad || {};
+    for (const [key, status] of [['target', getTargetStatus()], ['deadline', getDeadlineStatus()]]) {
+        if (!status.block) continue;
+        if (blockedAtLoad[key]) continue;   // 옛 신청서: 열 때 이미 이 상태였다
+        alert(status.alert);
+        if (status.focus) status.focus.focus();
+        return false;
     }
 
     // 호주/뉴질랜드 직접 제출 여부 필수 체크
@@ -1719,6 +1925,9 @@ function collectFormData() {
         if (APPLICATION_SIGNUP_FIELDS.has(key)) {
             continue;
         }
+        if (key.startsWith('ui_')) {
+            continue;   // 화면 전용 체크박스 (DB 칸이 아니다)
+        }
         if (key === 'score_history' || key === 'target_note' || key === 'score_version' || key === 'target_version') {
             // 점수/목표 관련 텍스트 필드는 score_/target_ prefix지만 숫자가 아님 → 문자열 그대로
             // (score_version/target_version은 'old'/'new' 문자열이므로 parseFloat 하면 NaN→null 됨)
@@ -1751,6 +1960,8 @@ function collectFormData() {
         if (data.preferred_completion_day) {
             data.preferred_completion += '-' + data.preferred_completion_day;
         }
+    } else {
+        data.preferred_completion = null;   // 수정 저장에서 지운 희망 시점이 DB에 남지 않게
     }
     delete data.preferred_completion_year;
     delete data.preferred_completion_month;
@@ -1783,46 +1994,36 @@ function collectFormData() {
         data.score_history = null;
     }
 
-    // 목표점수 없음 체크박스 처리
-    const noTargetCheckbox = document.getElementById('noTargetScore');
-    data.no_target_score = noTargetCheckbox ? noTargetCheckbox.checked : false;
-    
-    // 목표점수 없음이면 목표 점수 필드 초기화
-    if (data.no_target_score) {
-        data.target_cutoff_new = null;
-        data.target_cutoff_old = null;
-        data.target_reading_new = null;
-        data.target_listening_new = null;
-        data.target_writing_new = null;
-        data.target_speaking_new = null;
-        data.target_reading_old = null;
-        data.target_listening_old = null;
-        data.target_speaking_old = null;
-        data.target_writing_old = null;
-        data.target_note = null;
+    // 목표 칸 정리 — 전부 값 또는 빈 값으로 명시한다.
+    // (수정 저장은 보낸 칸만 바꾼다. 잠긴 칸·숨긴 칸이 전송에서 빠지면 옛값이 남으므로 여기서 한 번에 채운다)
+    const T_NEW = ['target_cutoff_new', 'target_reading_new', 'target_listening_new', 'target_writing_new', 'target_speaking_new'];
+    const T_OLD = ['target_cutoff_old', 'target_reading_old', 'target_listening_old', 'target_speaking_old', 'target_writing_old'];
+    const blankTargets = (keys) => keys.forEach(k => { data[k] = null; });
+    [...T_NEW, ...T_OLD, 'target_wish_new'].forEach(k => { if (data[k] === undefined || Number.isNaN(data[k])) data[k] = null; });
+
+    // 한 탭만 남긴다: 활성 탭 기준. 활성 탭이 비어 있고 다른 탭에만 값이 있으면 그쪽으로 보정한다.
+    const tgState = readTargetInput();
+    const hasOldCutoff = data.target_cutoff_old !== null;
+    const newHasTarget = data.target_cutoff_new !== null || tgState.noCut || data.target_wish_new !== null;
+    let keepVersion = data.target_version === 'old' ? 'old' : 'new';
+    if (keepVersion === 'new' && !newHasTarget && hasOldCutoff) keepVersion = 'old';
+    if (keepVersion === 'old' && !hasOldCutoff && newHasTarget) keepVersion = 'new';
+    data.target_version = keepVersion;
+
+    if (keepVersion === 'old') {
+        blankTargets(T_NEW);
+        data.target_wish_new = null;
+        data.no_target_score = false;                       // '커트라인 없음'은 일반 탭에서만 인정
     } else {
-        // 탭 전환 시 비활성 탭에 남은 값이 함께 저장되는 것 방지:
-        // 한 버전만 남긴다. 양쪽 다 있으면 활성 탭(target_version) 기준,
-        // 한쪽만 있으면 값이 있는 쪽으로 target_version을 보정한다.
-        const hasNewCutoff = data.target_cutoff_new !== null && data.target_cutoff_new !== undefined;
-        const hasOldCutoff = data.target_cutoff_old !== null && data.target_cutoff_old !== undefined;
-        let keepVersion = data.target_version;
-        if (hasNewCutoff && !hasOldCutoff) keepVersion = 'new';
-        else if (hasOldCutoff && !hasNewCutoff) keepVersion = 'old';
-        data.target_version = keepVersion;
-        if (keepVersion === 'old') {
-            data.target_cutoff_new = null;
-            data.target_reading_new = null;
-            data.target_listening_new = null;
-            data.target_writing_new = null;
-            data.target_speaking_new = null;
-        } else {
-            data.target_cutoff_old = null;
-            data.target_reading_old = null;
-            data.target_listening_old = null;
-            data.target_speaking_old = null;
-            data.target_writing_old = null;
-        }
+        blankTargets(T_OLD);
+        data.no_target_score = tgState.noCut;
+        if (tgState.noCut) blankTargets(T_NEW);              // 커트라인과 영역별만 비운다 (추가 설명은 그대로)
+        else if (!tgState.secOn) blankTargets(T_NEW.slice(1));
+        if (tgState.same) data.target_wish_new = null;       // '커트라인만 넘으면 돼요'
+    }
+    // 희망 점수를 비우면 마이페이지에서 넣은 영역별 희망도 같이 비운다 (수정 저장일 때만. 새 신청은 원래 비어 있다)
+    if (isEditMode && data.target_wish_new === null) {
+        TG_SECTIONS.forEach(s => { data['target_wish_' + s] = null; });
     }
 
     // 환불 계좌: 분리된 3개 필드를 합친 문자열도 저장 (관리자 표시·구버전 호환)
@@ -2056,6 +2257,9 @@ function restoreFormData(data) {
     const targetTab = data.target_version === 'old' ? 'old-target' : (data.target_version === 'new' ? 'new-target' : null);
     if (scoreTab) document.querySelector(`[data-tab="${scoreTab}"]`)?.click();
     if (targetTab) document.querySelector(`[data-tab="${targetTab}"]`)?.click();
+
+    syncTargetUI();
+    syncDeadlineUI();
 }
 
 // Show save indicator
