@@ -1297,12 +1297,21 @@ function populateFormData(app) {
     }, 100);
 
     // 날짜 필드 (submission_deadline, preferred_completion)
+    // 연도 목록은 올해부터 4년이라, 지난해 날짜가 저장된 신청서는 그 해를 목록에 더해 빈칸으로 보이지 않게 한다
+    const setYear = (select, y) => {
+        if (!select || !y) return;
+        if (!Array.from(select.options).some(o => o.value === String(y))) {
+            const o = document.createElement('option');
+            o.value = String(y);
+            o.textContent = y + '년';
+            const after = Array.from(select.options).find(x => x.value && Number(x.value) > Number(y));
+            select.insertBefore(o, after || null);
+        }
+        select.value = String(y);
+    };
     if (app.submission_deadline) {
         const parts = app.submission_deadline.split('-');
-        if (parts[0]) {
-            const yearSelect = form.querySelector('select[name="submission_deadline_year"]');
-            if (yearSelect) yearSelect.value = parts[0];
-        }
+        if (parts[0]) setYear(form.querySelector('select[name="submission_deadline_year"]'), parts[0]);
         if (parts[1]) {
             const monthSelect = form.querySelector('select[name="submission_deadline_month"]');
             if (monthSelect) monthSelect.value = parts[1];
@@ -1315,10 +1324,7 @@ function populateFormData(app) {
 
     if (app.preferred_completion) {
         const parts = app.preferred_completion.split('-');
-        if (parts[0]) {
-            const yearSelect = form.querySelector('select[name="preferred_completion_year"]');
-            if (yearSelect) yearSelect.value = parts[0];
-        }
+        if (parts[0]) setYear(form.querySelector('select[name="preferred_completion_year"]'), parts[0]);
         if (parts[1]) {
             const monthSelect = form.querySelector('select[name="preferred_completion_month"]');
             if (monthSelect) monthSelect.value = parts[1];
