@@ -54,14 +54,12 @@ function readTargetInput() {
     const el = tgEls();
     const val = (name) => { const i = document.querySelector(`[name="${name}"]`); return i ? i.value : ''; };
     const hasScore = document.querySelector('input[name="has_toefl_score"]:checked');
-    const newScoreTab = document.getElementById('newScoreSection');
     const app = { has_toefl_score: hasScore ? hasScore.value : 'no' };
-    if (newScoreTab && newScoreTab.classList.contains('active')) {
-        app.score_total_new = val('score_total_new');
-        TG_SECTIONS.forEach(s => { app[`score_${s}_new`] = val(`score_${s}_new`); });
-    } else {
-        app.score_total_old = val('score_total_old');
-    }
+    // 현재 점수는 두 탭을 모두 읽는다. 저장도 두 탭 값이 모두 들어가고, 판정은 개정후 값이 있으면 그것을 쓴다.
+    // (열려 있는 탭만 읽으면 화면 안내와 저장된 뒤의 판정이 달라진다)
+    app.score_total_new = val('score_total_new');
+    app.score_total_old = val('score_total_old');
+    TG_SECTIONS.forEach(s => { app[`score_${s}_new`] = val(`score_${s}_new`); });
     const noCut = !!(el.noCut && el.noCut.checked);
     const same = !noCut && !!(el.same && el.same.checked);
     const secOn = !noCut && !!(el.secOn && el.secOn.checked);
@@ -98,6 +96,9 @@ function getTargetStatus() {
     const W = (v) => `<b class="tg-w">${fx(v)}</b>`;
     const cut = g.cutoff ? g.cutoff.total : null;
     const wish = g.wish ? g.wish.total : null;
+    // 현재 점수가 이미 6.0이면 더 높은 점수가 없다. 받고 싶은 점수를 요구하지 않는다.
+    const maxed = g.current.level !== null && g.current.level >= 6;
+    const maxedHtml = '현재 점수가 이미 최고 점수(6.0)예요. 그대로 제출하시면 됩니다.';
     const tooLow = () => ({
         kind: 'warn', html: `현재 점수가 이미 ${W(wish)} 이상이에요. 더 높은 점수를 골라주세요.`,
         block: true, alert: `현재 점수가 이미 ${fx(wish)} 이상이에요. 내가 받고 싶은 점수를 더 높게 골라주세요.`, focus: el.wish
@@ -105,6 +106,7 @@ function getTargetStatus() {
 
     // 커트라인 없음: 받고 싶은 점수가 목표
     if (noCut) {
+        if (wish === null && maxed) return { kind: 'passed', html: maxedHtml, block: false };
         if (wish === null) return { kind: 'none', block: true, alert: '내가 받고 싶은 점수를 골라주세요.', focus: el.wish };
         if (!g.now) return tooLow();
         return { kind: 'ok', html: `${W(wish)}${jo(wish, '을', '를')} 목표로 분석합니다.`, block: false };
@@ -121,6 +123,7 @@ function getTargetStatus() {
 
     if (wish === null) {
         // 이미 넘긴 학생은 받고 싶은 점수가 필수
+        if (g1.met && maxed) return { kind: 'passed', html: passedHtml + maxedHtml, block: false };
         if (g1.met) {
             return { kind: 'passed', html: passedHtml + '내가 받고 싶은 점수를 골라주세요.', block: true, focus: el.wish,
                      alert: `커트라인 ${fx(cut)}${jo(cut, '은', '는')} 이미 넘으셨어요. 내가 받고 싶은 점수를 골라주세요.` };
@@ -174,9 +177,11 @@ function syncTargetUI() {
     setCheckOff(el.same, noCut || passed);
     setOff(el.wish, !noCut && el.same.checked, '커트라인만 넘으면 됨');
 
-    // 받고 싶은 점수는 커트라인보다 높은 것만 고를 수 있다
+    // 받고 싶은 점수는 커트라인보다, 그리고 현재 점수보다 높은 것만 고를 수 있다
     const cutV = noCut ? NaN : parseFloat(el.cut.value);
-    Array.from(el.wish.options).forEach(o => { if (o.value) o.disabled = !isNaN(cutV) && parseFloat(o.value) <= cutV; });
+    const curLv = (typeof targetGoal === 'function') ? targetGoal(readTargetInput().app).current.level : null;
+    const floor = Math.max(isNaN(cutV) ? -Infinity : cutV, curLv === null ? -Infinity : curLv);
+    Array.from(el.wish.options).forEach(o => { if (o.value) o.disabled = parseFloat(o.value) <= floor; });
     if (el.wish.value && el.wish.selectedOptions[0] && el.wish.selectedOptions[0].disabled) el.wish.value = '';
 
     setCheckOff(el.secOn, noCut);
@@ -236,9 +241,14 @@ function getDeadlineStatus() {
         if (lastDay(pf) < base) return warn('목표를 달성하고 싶은 시점이 이미 지난 날짜입니다.', 'preferred_completion_year');
     }
     if (editing) return { kind: 'none', block: false };   // 남은 기간 문장은 새 신청 때만
+    if (lastDay(dl).getTime() === base.getTime()) {
+        return { kind: 'ok', block: false, html: '마지막 응시일이 <b class="tg-c">오늘</b>입니다.' };
+    }
     if (pfAny) {
+        // 희망 시점에 일을 안 골랐으면 그 달 말일로 보되, 마지막 응시일을 넘기지 않는다
+        const pfEnd = new Date(Math.min(lastDay(pf).getTime(), lastDay(dl).getTime()));
         return { kind: 'ok', block: false,
-                 html: `희망 시점까지 <b class="tg-w">${span(lastDay(pf))}</b>, 마지막 응시일까지 <b class="tg-c">${span(lastDay(dl))}</b> 남았습니다.` };
+                 html: `희망 시점까지 <b class="tg-w">${span(pfEnd)}</b>, 마지막 응시일까지 <b class="tg-c">${span(lastDay(dl))}</b> 남았습니다.` };
     }
     return { kind: 'ok', block: false, html: `마지막 응시일까지 <b class="tg-c">${span(lastDay(dl))}</b> 남았습니다.` };
 }
