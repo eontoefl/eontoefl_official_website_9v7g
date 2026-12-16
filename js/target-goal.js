@@ -196,9 +196,12 @@ targetGoal.describe = function (g) {
 
 /**
  * 수강 중 흐름 (마이페이지, 관리자 성적 그래프가 같이 쓴다).
- * 신청서 한 줄 + 최신 성적 + 학생이 고른 답으로 "지금 어느 단계인가"를 정한다.
+ * 신청서 한 줄 + 수강 중 성적들 + 학생이 고른 답으로 "지금 어느 단계인가"를 정한다.
+ * 목표 하나는 "한 번의 시험"이 그 목표의 모든 조건(총점+영역)을 넘기면 달성이다. 그 뒤 점수가 내려가도
+ * 달성한 성적표는 남아 있으므로 달성은 그대로다. (여러 시험의 영역을 섞어 맞추는 방식은 쓰지 않는다)
  * @param {Object} app - 신청서 한 건
- * @param {Object|null} latest - 최신 성적(레벨) { overall, reading, listening, writing, speaking }. 없으면 null
+ * @param {Array|Object|null} tests - 수강 중 성적(레벨)을 날짜순으로. 한 줄은 { overall, reading, listening, writing, speaking }.
+ *   한 줄만 주면 그 성적 하나로 본다. 없으면 null
  * @param {string|null} choice - 목표를 넘긴 뒤 학생이 고른 답: null(아직 안 고름) | 'continue'(더 할래요) | 'finish'(마무리)
  * @returns {Object}
  *   step     'none'          목표가 없다
@@ -208,13 +211,29 @@ targetGoal.describe = function (g) {
  *            'finish'        학생이 마무리를 골랐다
  *            'suggest'       신청 때 이미 넘긴 목표뿐이고 다음 목표가 없다 → 축하 없이 목표 정하기 권유
  *   apply    신청 시점 판정 (targetGoal(app))
- *   cur      지금 판정 (최신 성적 기준)
+ *   cur      지금 판정. 목표별 met 은 "어느 한 시험이라도 넘겼는가", 못 넘긴 목표의 남은 거리는 최신 성적 기준.
+ *            달성한 목표에는 hitBy = 그 목표를 넘긴 마지막 시험의 번호(tests 안 위치)
  *   reached  지금까지 넘긴 마지막 목표 | null
  *   earned   reached 를 수강 중에 넘겼는가 (신청 때 이미 넘긴 목표는 false → 축하하지 않는다)
  */
-targetGoal.progress = function (app, latest, choice) {
+targetGoal.progress = function (app, tests, choice) {
+    if (tests && !Array.isArray(tests)) tests = [tests];
+    tests = tests || [];
     var apply = targetGoal(app);
-    var cur = latest ? targetGoal(app, latest) : apply;
+    var cur = tests.length ? targetGoal(app, tests[tests.length - 1]) : apply;
+    // 목표별로 한 번의 시험이 모든 조건을 넘겼는지 본다 (목표 목록은 신청서로만 정해져 시험마다 같다)
+    for (var t = 0; t < tests.length; t++) {
+        var byTest = targetGoal(app, tests[t]).goals;
+        for (var gi = 0; gi < cur.goals.length; gi++) {
+            if (byTest[gi] && byTest[gi].met) {
+                cur.goals[gi].met = true; cur.goals[gi].why = 'met';
+                cur.goals[gi].remain = []; cur.goals[gi].unknown = [];
+                cur.goals[gi].hitBy = t;
+            }
+        }
+    }
+    cur.now = null;
+    for (var ni = 0; ni < cur.goals.length; ni++) { if (!cur.goals[ni].met) { cur.now = cur.goals[ni]; break; } }
     var reached = null;
     for (var i = 0; i < cur.goals.length; i++) { if (cur.goals[i].met) reached = cur.goals[i]; else break; }
     var earned = false;

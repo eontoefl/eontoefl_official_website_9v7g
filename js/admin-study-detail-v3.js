@@ -2659,19 +2659,18 @@ function renderToeflAdminBadge() {
     el.innerHTML += toeflAdminGoalBadge();
 }
 
-/** 최신 성적 한 줄을 목표 판정 입력 모양으로 (성적이 없으면 null) */
-function toeflAdminLatest() {
-    if (!toeflScoresAdmin.length) return null;
-    var s = toeflScoresAdmin.slice().sort(function(a, b) {
+/** 성적을 날짜순으로 (목표 판정의 시험 번호 hitBy 는 이 순서의 위치) */
+function toeflAdminSorted() {
+    return toeflScoresAdmin.slice().sort(function(a, b) {
         return new Date(a.test_date) - new Date(b.test_date);
-    }).pop();
-    return { overall: s.overall, reading: s.reading, listening: s.listening, writing: s.writing, speaking: s.speaking };
+    });
 }
 
-/** 수강 중 목표 흐름 (학생 마이페이지와 같은 판정 — 규칙은 js/target-goal.js 한 곳) */
+/** 수강 중 목표 흐름 (학생 마이페이지와 같은 판정 — 규칙은 js/target-goal.js 한 곳).
+ *  한 번이라도 모든 조건을 넘긴 시험이 있으면 그 목표는 달성이다. */
 function toeflAdminProgress() {
     var app = (studentData && studentData.app) ? studentData.app : {};
-    return targetGoal.progress(app, toeflAdminLatest(), app.target_goal_choice || null);
+    return targetGoal.progress(app, toeflAdminSorted(), app.target_goal_choice || null);
 }
 
 /** 목표를 넘긴 학생이 무엇을 골랐는지 (후기 정산은 '마무리'를 고른 학생에게만 안내된다) */
@@ -2860,29 +2859,13 @@ function renderToeflAdminChart() {
     var wish = Number(app.target_wish_new);
     var hasWish = wish >= 1 && wish <= 6 && (!hasCutoff || wish > cutoff);
 
-    // 목표 = Overall + 섹션 0~4개. 학생 화면과 동일하게 "최근 성적"이 그룹 전부 충족인지로 판정.
-    var secData = { reading: readingData, listening: listeningData, writing: writingData, speaking: speakingData };
-    var goalSecTargets = function(kind) {
-        var out = {};
-        ['reading', 'listening', 'writing', 'speaking'].forEach(function(k) {
-            var col = (kind === 'cutoff') ? ('target_' + k + '_new') : ('target_wish_' + k);
-            var v = Number(app[col]);
-            if (v >= 1 && v <= 6) out[k] = v;
-        });
-        return out;
-    };
     var lastIdx = -1;
     for (var li = overallData.length - 1; li >= 0; li--) {
         if (overallData[li] != null) { lastIdx = li; break; }
     }
-    var groupMetAt = function(idx, overallTarget, secTargets) {
-        if (idx < 0 || overallData[idx] == null || Number(overallData[idx]) < overallTarget) return false;
-        for (var k in secTargets) {
-            if (secData[k][idx] == null || Number(secData[k][idx]) < secTargets[k]) return false;
-        }
-        return true;
-    };
-    var cutoffCleared = hasCutoff && groupMetAt(lastIdx, cutoff, goalSecTargets('cutoff'));
+    // 커트라인을 한 번이라도 넘겼으면 선을 연하게 (학생 화면과 같은 판정)
+    var cutProgGoals = toeflAdminProgress().cur.goals;
+    var cutoffCleared = hasCutoff && cutProgGoals.some(function(g) { return g.kind === 'cutoff' && g.met; });
 
     // ── 가로 목표선: 라벨은 알약 뱃지가 아니라 "선 끝에 볼드 제목"처럼(흰 배경으로 선을 살짝 끊음). ──
     // 마커 세로선은 뱃지 중앙에 맞춰 플러그인이 직접 그린다(여긴 가로 목표선만 담는다).
@@ -2922,7 +2905,9 @@ function renderToeflAdminChart() {
     var celebrateText = '🎉 목표 달성';
     var celProg = toeflAdminProgress();
     if ((celProg.step === 'celebrate' || celProg.step === 'finish') && celProg.reached && celProg.earned) {
-        celebrateIdx = lastIdx;
+        // 목표를 넘긴 시험 점 위에 (그 뒤 점수가 내려갔어도 달성한 시험에)
+        celebrateIdx = (celProg.reached.hitBy != null && examIndices[celProg.reached.hitBy] != null)
+            ? examIndices[celProg.reached.hitBy] : lastIdx;
         celebrateText = (celProg.reached.kind === 'cutoff') ? '🎉 커트라인 달성'
             : (hasCutoff ? '🎉 다음목표 달성' : '🎉 목표 달성');
     }

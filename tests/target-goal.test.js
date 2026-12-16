@@ -131,10 +131,21 @@ const FLOW = [
     ["영역까지 넘김 → 축하",                        { cur: 3.5, cut: 4, cutSec: S(null, null, 4, null) }, L(4, 4, 4, 4, 4),   null, "celebrate"],
     ["옛 95점(같은 구간)·커트 5.0, 시험 5.0 → 축하", { cur: 95, cut: 5 },                  L(5),   null,       "celebrate"],
     ["성적이 아직 없음",                            { cur: 3.5, cut: 4.5 },                null,   null,       "chasing"],
+    // 한 번이라도 넘긴 시험이 있으면 달성 (그 뒤 점수가 내려가도)
+    ["커트 4.0: 3.5→4.0→3.5 → 그래도 달성(축하)",     { cur: 3, cut: 4 },   [L(3.5), L(4), L(3.5)], null, "celebrate"],
+    ["같은 경우 더 할래요·희망 4.5 → 다음 목표 중",  { cur: 3, cut: 4, wish: 4.5 }, [L(3.5), L(4), L(3.5)], "continue", "chasing_next"],
+    ["영역을 여러 시험에서 나눠 넘김 → 아직 못 넘김",  { cur: 3.5, cut: 4, cutSec: S(4, null, 4, null) }, [L(4, 4, 4, 3.5, 4), L(4, 3.5, 4, 4, 4)], null, "chasing"],
+    ["마무리 뒤 점수가 내려감 → 그대로 마무리",      { cur: 3, cut: 4 },   [L(4), L(3.5)], "finish", "finish"],
 ];
 for (const [name, input, latest, choice, expectStep] of FLOW) {
     try { assert.equal(targetGoal.progress(app(input), latest, choice).step, expectStep); passed++; }
     catch (e) { process.stdout.write("실패 [흐름] " + name + ": " + e.message.split("\n")[0] + "\n"); process.exitCode = 1; }
 }
+// 달성한 시험 번호(hitBy)와 남은 거리(최신 성적 기준)
+{
+    const p = targetGoal.progress(app({ cur: 3, cut: 4, wish: 5 }), [L(3.5), L(4), L(4.5), L(3.5)], "continue");
+    try { assert.equal(p.reached.hitBy, 2); assert.equal(p.cur.now.kind, "wish"); assert.equal(p.cur.current.level, 3.5); passed++; }
+    catch (e) { process.stdout.write("실패 [달성 시험 번호]: " + e.message.split("\n")[0] + "\n"); process.exitCode = 1; }
+}
 if (process.argv.includes("--table")) for (const r of rows) process.stdout.write([r.no, r.name, r.goals, r.now].join(" | ") + "\n");
-process.stdout.write((process.exitCode ? "실패 있음. " : "모두 통과. ") + passed + " / " + (CASES.length + 4 + TEXTS.length + 2 + FLOW.length) + "\n");
+process.stdout.write((process.exitCode ? "실패 있음. " : "모두 통과. ") + passed + " / " + (CASES.length + 4 + TEXTS.length + 2 + FLOW.length + 1) + "\n");
