@@ -448,7 +448,9 @@ function displayApplicationDetail(app) {
     // 기한까지 남은 날짜 뱃지. 오늘 자정과 마감일 자정의 차이로 센다.
     const dDayChip = (dateStr) => {
         if (!dateStr) return '';
-        const target = new Date(dateStr);
+        // 일을 안 고른 "2027-03"은 그 달 말일로 본다 (신청서 안내·관리자 목록·개별분석과 같은 기준)
+        const ym = /^(\d{4})-(\d{2})$/.exec(String(dateStr));
+        const target = ym ? new Date(Number(ym[1]), Number(ym[2]), 0) : new Date(dateStr);
         if (isNaN(target.getTime())) return '';
         const today = new Date();
         target.setHours(0, 0, 0, 0);

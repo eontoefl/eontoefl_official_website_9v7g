@@ -1354,7 +1354,7 @@ function downloadExcel() {
             '스라첨삭': app.correction_enabled ? '포함' : '-',
             '수업 시작일': app.preferred_start_date || '',
             '제출 데드라인': app.submission_deadline || '',
-            '현재 점수': app.total_score || '',
+            '현재 점수': excelCurrentScore(app),
             ...excelGoalColumns(app),
             '토플 필요 이유': app.toefl_reason || '',
             '호주/NZ 직접제출': app.is_au_nz_direct_submit === 'yes' ? 'O' : '-',
@@ -1919,6 +1919,14 @@ function closeFixdayFromList(roundId) {
         await fixdayCloseRound(roundId);
         loadFixdayBar();
     });
+}
+
+// 엑셀의 현재 점수: 목록·목표 판정과 같은 값 (개정후 점수 우선). 입문서 신청은 예전처럼 total_score.
+function excelCurrentScore(app) {
+    if (app.application_type === 'book_only') return app.total_score || '';
+    const cur = targetGoal(app).current;
+    if (cur.raw === null) return '';
+    return cur.scale === 'old' ? cur.raw : Number(cur.raw).toFixed(1);
 }
 
 // 엑셀의 목표 열 3개 (판정과 글자는 js/target-goal.js)

@@ -385,10 +385,17 @@ document.addEventListener('DOMContentLoaded', function() {
  * @returns {string} HTML 문자열
  */
 function getScoreDisplay(app) {
-    const current = app.score_total_old || app.score_total_new || null;
     // 목표 = 신청 시점 목표 (js/target-goal.js). 마우스를 올리면 까닭이 보인다.
+    // 현재 점수도 같은 판정에서 꺼낸다 (개정후 점수 우선, '없음'을 고른 신청서에 남은 점수는 쓰지 않음)
     const goal = targetGoal(app);
     const text = targetGoal.describe(goal);
+    const cur = goal.current;
+    const current = cur.raw === null ? null : (cur.scale === 'old' ? cur.raw : Number(cur.raw).toFixed(1));
+    // Overall은 넘고 영역만 남은 학생은 총점 대신 남은 영역을 보여준다 ("4.5 → 4.0"처럼 내려가는 것처럼 보이지 않게)
+    const SHORT = { reading: 'R', listening: 'L', writing: 'W', speaking: 'S' };
+    const nowText = (goal.now && goal.now.why === 'section_below')
+        ? goal.now.remain.map(k => SHORT[k] + ' ' + text.fmt(goal.now.sections[k])).join(' · ')
+        : text.now;
 
     const currentText = current ? current : '없음';
     const currentColor = current ? '#1e293b' : '#94a3b8';
@@ -398,5 +405,5 @@ function getScoreDisplay(app) {
 
     return `<span style="color:${currentColor}; font-weight:600;">${currentText}</span>
             <span style="color:#94a3b8; margin:0 2px;">→</span>
-            <span${hint} style="color:${targetColor}; font-weight:600;">${text.now}</span>`;
+            <span${hint} style="color:${targetColor}; font-weight:600;">${nowText}</span>`;
 }
