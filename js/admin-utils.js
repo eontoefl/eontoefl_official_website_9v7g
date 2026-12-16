@@ -386,19 +386,17 @@ document.addEventListener('DOMContentLoaded', function() {
  */
 function getScoreDisplay(app) {
     const current = app.score_total_old || app.score_total_new || null;
-    const target = app.target_cutoff_old || app.target_cutoff_new || null;
-    
+    // 목표 = 신청 시점 목표 (js/target-goal.js). 마우스를 올리면 까닭이 보인다.
+    const goal = targetGoal(app);
+    const text = targetGoal.describe(goal);
+
     const currentText = current ? current : '없음';
-    // new 점수는 소수점 포함 가능 (예: 4.0)
-    let targetText = '없음';
-    if (target !== null && target !== undefined) {
-        targetText = Number.isInteger(Number(target)) && !app.target_cutoff_new ? String(target) : String(target);
-    }
-    
     const currentColor = current ? '#1e293b' : '#94a3b8';
-    const targetColor = target ? '#7c3aed' : '#94a3b8';
-    
+    const targetColor = goal.now ? '#7c3aed' : '#94a3b8';
+    // 입문서 신청 건은 토플 목표 칸이 없어서 까닭을 달지 않는다
+    const hint = app.application_type === 'book_only' ? '' : ` title="신청 시점 목표: ${text.line}"`;
+
     return `<span style="color:${currentColor}; font-weight:600;">${currentText}</span>
             <span style="color:#94a3b8; margin:0 2px;">→</span>
-            <span style="color:${targetColor}; font-weight:600;">${targetText}</span>`;
+            <span${hint} style="color:${targetColor}; font-weight:600;">${text.now}</span>`;
 }

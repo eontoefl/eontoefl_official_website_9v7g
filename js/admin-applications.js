@@ -1355,7 +1355,7 @@ function downloadExcel() {
             '수업 시작일': app.preferred_start_date || '',
             '제출 데드라인': app.submission_deadline || '',
             '현재 점수': app.total_score || '',
-            '목표 점수': app.target_cutoff_old || app.target_cutoff_new || '',
+            ...excelGoalColumns(app),
             '토플 필요 이유': app.toefl_reason || '',
             '호주/NZ 직접제출': app.is_au_nz_direct_submit === 'yes' ? 'O' : '-',
             '상태': app.status || '접수완료',
@@ -1919,4 +1919,16 @@ function closeFixdayFromList(roundId) {
         await fixdayCloseRound(roundId);
         loadFixdayBar();
     });
+}
+
+// 엑셀의 목표 열 3개 (판정과 글자는 js/target-goal.js)
+function excelGoalColumns(app) {
+    if (app.application_type === 'book_only') return { '커트라인': '', '희망 점수': '', '신청 시점 목표': '' };   // 토플 목표 칸이 없는 신청
+    const goal = targetGoal(app);
+    const text = targetGoal.describe(goal);
+    return {
+        '커트라인': text.cutoff,
+        '희망 점수': goal.wish ? text.wish : '',
+        '신청 시점 목표': text.line
+    };
 }

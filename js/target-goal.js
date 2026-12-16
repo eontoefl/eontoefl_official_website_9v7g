@@ -23,8 +23,9 @@
  *   cutoff       { total, sections } | null     커트라인 (없으면 null)
  *   wish         { total, sections } | null     희망 점수 (없으면 null)
  *   wishIgnored  희망 점수가 커트라인보다 높지 않아 목표로 치지 않음
- *   goals        [{ no: 1|2, kind: 'cutoff'|'wish', total, sections, met, why }]
+ *   goals        [{ no: 1|2, kind: 'cutoff'|'wish', total, sections, met, why, remain, unknown }]
  *                why: 'met' | 'no_score' | 'below' | 'same_band' | 'section_below' | 'section_unknown'
+ *                remain: 총점은 넘겼고 아직 못 넘긴 영역 이름들, unknown: 비교할 수 없는 영역 이름들
  *   now          goals 중 아직 못 넘긴 첫 번째 | null
  */
 function targetGoal(app, latest) {
@@ -105,39 +106,44 @@ function targetGoal(app, latest) {
 
     // ----- "넘김" 판정 -----
     function judge(goal) {
-        if (current.scale === null) return 'no_score';
+        var out = { why: 'met', remain: [], unknown: [] };
+        if (current.scale === null) { out.why = 'no_score'; return out; }
         var secKeys = [];
-        for (var k in goal.sections) { if (goal.sections.hasOwnProperty(k)) secKeys.push(k); }
+        for (var i = 0; i < SECTIONS.length; i++) { if (goal.sections[SECTIONS[i]] != null) secKeys.push(SECTIONS[i]); }
 
         if (scale === 'old') {
             // 호주: 같은 0~120 체계끼리만 비교한다.
-            if (current.scale !== 'old') return 'section_unknown';
-            if (goal.total !== null && current.raw < goal.total) return 'below';
-            return secKeys.length ? 'section_unknown' : 'met';
+            if (current.scale === 'old' && goal.total !== null && current.raw < goal.total) { out.why = 'below'; return out; }
+            if (current.scale !== 'old' || secKeys.length) { out.why = 'section_unknown'; out.unknown = secKeys; }
+            return out;
         }
         if (current.scale === 'old') {
             // 옛 0~120 점수: 구간이 목표보다 확실히 높을 때만 넘김. 같은 구간이면 못 넘긴 것으로 본다.
             if (goal.total !== null) {
-                if (current.level < goal.total) return 'below';
-                if (current.level === goal.total) return 'same_band';
+                if (current.level < goal.total) { out.why = 'below'; return out; }
+                if (current.level === goal.total) { out.why = 'same_band'; return out; }
             }
-            return secKeys.length ? 'section_unknown' : 'met';
+            // 옛 영역 점수(0~30)는 레벨 목표와 비교하지 않는다.
+            if (secKeys.length) { out.why = 'section_unknown'; out.unknown = secKeys; }
+            return out;
         }
-        if (goal.total !== null && current.level < goal.total) return 'below';
+        if (goal.total !== null && current.level < goal.total) { out.why = 'below'; return out; }
         for (var j = 0; j < secKeys.length; j++) {
             var cur = current.sections[secKeys[j]];
-            if (cur == null) return 'section_unknown';
-            if (cur < goal.sections[secKeys[j]]) return 'section_below';
+            if (cur == null) out.unknown.push(secKeys[j]);
+            else if (cur < goal.sections[secKeys[j]]) out.remain.push(secKeys[j]);
         }
-        return 'met';
+        if (out.remain.length) out.why = 'section_below';
+        else if (out.unknown.length) out.why = 'section_unknown';
+        return out;
     }
 
     // ----- 목표 목록, 지금 목표 -----
     var goals = [];
     function push(kind, goal) {
-        var why = judge(goal);
+        var j = judge(goal);
         goals.push({ no: goals.length + 1, kind: kind, total: goal.total, sections: goal.sections,
-                     met: why === 'met', why: why });
+                     met: j.why === 'met', why: j.why, remain: j.remain, unknown: j.unknown });
     }
     if (cutoff) push('cutoff', cutoff);
     if (wish && !wishIgnored) push('wish', wish);
@@ -148,3 +154,42 @@ function targetGoal(app, latest) {
     return { scale: scale, current: current, cutoff: cutoff, wish: wish, wishIgnored: wishIgnored,
              goals: goals, now: now };
 }
+
+/**
+ * 화면에 쓸 글자. 공홈의 관리자·학생 화면이 같은 글자를 쓰도록 한 곳에 둔다.
+ * @param {Object} g - targetGoal() 결과
+ * @returns {{cutoff: string, wish: string, now: string, note: string, line: string, fmt: Function}}
+ *   cutoff '4.5' | '없음',  wish '5.5' | '-',  now 지금 목표 '5.5' | '없음',  note 그 까닭,  line = now (note)
+ */
+targetGoal.describe = function (g) {
+    var NAMES = { reading: 'Reading', listening: 'Listening', writing: 'Writing', speaking: 'Speaking' };
+    function fmt(v) { return v == null ? '-' : (g.scale === 'old' ? v + '점' : Number(v).toFixed(1)); }
+    function secList(goal, keys) {
+        var out = [];
+        for (var i = 0; i < keys.length; i++) out.push(NAMES[keys[i]] + ' ' + fmt(goal.sections[keys[i]]));
+        return out.join(', ');
+    }
+    var cutGoal = (g.goals.length && g.goals[0].kind === 'cutoff') ? g.goals[0] : null;
+    var passedCut = (cutGoal && cutGoal.met) ? '커트라인 ' + fmt(cutGoal.total) + ' 이미 넘김' : '';
+    var now = '없음', note;
+
+    if (g.now && g.now.kind === 'wish') {
+        now = fmt(g.now.total);
+        note = '희망 점수 · ' + (cutGoal ? passedCut : '커트라인 없음');
+    } else if (g.now) {
+        now = fmt(g.now.total);
+        if (g.now.why === 'section_below') note = '커트라인 · Overall은 넘김, 남은 영역 ' + secList(g.now, g.now.remain);
+        else if (g.now.why === 'section_unknown') note = '커트라인 · 영역별 점수 확인 필요';
+        else note = '커트라인';
+    } else if (g.goals.length) {
+        // 목표를 다 넘김
+        var parts = [];
+        if (cutGoal) parts.push(passedCut);
+        parts.push((g.wish && !g.wishIgnored) ? '희망 점수 ' + fmt(g.wish.total) + '도 넘김' : '희망 점수 미기재');
+        note = parts.join(', ');
+    } else {
+        note = '커트라인 없음, 희망 점수 미기재';
+    }
+    return { cutoff: g.cutoff ? fmt(g.cutoff.total) : '없음', wish: g.wish ? fmt(g.wish.total) : '-',
+             now: now, note: note, line: now + ' (' + note + ')', fmt: fmt };
+};

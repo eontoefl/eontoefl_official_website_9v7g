@@ -853,28 +853,17 @@ function downloadInfoTxt() {
 
     lines.push('');
     lines.push('=== 목표 점수 ===');
-    if (app.no_target_score) {
-        lines.push('목표 점수 : 없음 (고고익선)');
-    } else if (app.target_version === 'new' || app.target_cutoff_new || app.target_reading_new) {
-        lines.push('버전 : 일반 토플 (1-6 레벨)');
-        lines.push(`커트라인 (Total) : ${app.target_cutoff_new || '-'}`);
-        lines.push(`Reading : ${app.target_reading_new || '-'}`);
-        lines.push(`Listening : ${app.target_listening_new || '-'}`);
-        lines.push(`Writing : ${app.target_writing_new || '-'}`);
-        lines.push(`Speaking : ${app.target_speaking_new || '-'}`);
-    } else if (app.target_cutoff_old || app.target_reading_old) {
-        lines.push('버전 : 호주 토플 (0-120점)');
-        lines.push(`커트라인 (Total) : ${app.target_cutoff_old || '-'}`);
-        lines.push(`Reading : ${app.target_reading_old || '-'}`);
-        lines.push(`Listening : ${app.target_listening_old || '-'}`);
-        lines.push(`Speaking : ${app.target_speaking_old || '-'}`);
-        lines.push(`Writing : ${app.target_writing_old || '-'}`);
-    } else if (app.target_score) {
-        lines.push(`목표 점수 : ${app.target_score}점`);
+    const txtGoal = getGoalView(app);
+    if (txtGoal.book) {
+        lines.push(`목표 점수 : ${txtGoal.book}`);
     } else {
-        lines.push('목표 점수 : 미입력');
+        lines.push(`버전 : ${txtGoal.versionLabel}`);
+        lines.push(`커트라인 (Total) : ${txtGoal.d.cutoff}`);
+        if (txtGoal.g.cutoff) txtGoal.sections.forEach(([name, v]) => lines.push(`${name} : ${v || '-'}`));
+        lines.push(`희망 점수 : ${txtGoal.d.wish}`);
+        lines.push(`신청 시점 목표 : ${txtGoal.d.line}`);
     }
-    if (app.target_note) lines.push(`개인 희망 점수 및 추가 설명 : ${app.target_note}`);
+    if (app.target_note) lines.push(`추가 설명 : ${app.target_note}`);
 
     lines.push('');
     lines.push('=== 마감 기한 ===');
@@ -953,14 +942,12 @@ function buildSummaryCard(app, collapsible) {
     // 하루 공부시간
     const summaryStudy = app.daily_study_time || '-';
 
-    // 목표 점수(커트라인 단일값)
-    let summaryTarget;
-    if (app.no_target_score) {
-        summaryTarget = '없음 (고고익선 🚀)';
-    } else {
-        const cut = app.target_cutoff_new || app.target_cutoff_old || app.target_score;
-        summaryTarget = (cut !== null && cut !== undefined && cut !== '') ? String(cut) : '미입력';
-    }
+    // 목표: 신청 시점 목표(신청서에 적은 점수 기준). 입문서 신청 건은 목표 점수 그대로.
+    const summaryGoal = getGoalView(app);
+    const summaryTargetLabel = summaryGoal.book ? '목표 점수' : '신청 시점 목표';
+    const summaryTarget = summaryGoal.book
+        ? (summaryGoal.bookNone ? '없음 (고고익선 🚀)' : summaryGoal.book)
+        : `${summaryGoal.d.now} <span style="color:#94a3b8; font-weight:500; font-size:12px;">${summaryGoal.d.note}</span>`;
 
     // 마감기한: 희망 완료일 ~ 마지막 응시 가능일 + 오늘 기준 상대표기
     const relFromToday = (ds) => {
@@ -1003,7 +990,7 @@ function buildSummaryCard(app, collapsible) {
             ${_sRow('현재 단계', summaryStage)}
             ${_sRow('현재 토플 점수', summaryScore)}
             ${_sRow('하루 공부시간', summaryStudy)}
-            ${_sRow('목표 점수', summaryTarget)}
+            ${_sRow(summaryTargetLabel, summaryTarget)}
             ${_sRow('마감기한', summaryDeadline + (summaryDeadlineRel ? ` <span style="color:#94a3b8; font-weight:500; font-size:12px;">${summaryDeadlineRel}</span>` : ''))}
             ${_sRow('첨삭 희망', `<span style="font-weight:700; color:${summaryCorr === 'O' ? '#2563eb' : '#94a3b8'};">${summaryCorr}</span>`)}
         </div>`;
@@ -1078,29 +1065,15 @@ function loadModalInfoTab(app) {
         .filter(([, v]) => v !== null && v !== undefined && v !== '')
         .map(([l, v]) => `<div class="info-item"><label>${l}</label><div>${v}</div></div>`)
         .join('');
-    if (app.no_target_score) {
-        targetScoreHTML = `<div class="info-item"><label>목표 점수</label><div>없음 (고고익선 🚀)</div></div>`;
-    } else if (app.target_version === 'new' || app.target_cutoff_new || app.target_reading_new) {
-        targetScoreHTML = buildScoreRows([
-            ['커트라인', app.target_cutoff_new],
-            ['Reading', app.target_reading_new],
-            ['Listening', app.target_listening_new],
-            ['Writing', app.target_writing_new],
-            ['Speaking', app.target_speaking_new],
-        ]) || `<div class="info-item"><label>목표 점수</label><div>미입력</div></div>`;
-    } else if (app.target_cutoff_old || app.target_reading_old) {
-        targetScoreHTML = buildScoreRows([
-            ['커트라인', app.target_cutoff_old],
-            ['Reading', app.target_reading_old],
-            ['Listening', app.target_listening_old],
-            ['Speaking', app.target_speaking_old],
-            ['Writing', app.target_writing_old],
-        ]) || `<div class="info-item"><label>목표 점수</label><div>미입력</div></div>`;
-    } else if (app.target_score) {
-        // 입문서 신청자용 (단순 숫자 입력)
-        targetScoreHTML = `<div class="info-item"><label>목표 점수</label><div>${app.target_score}점</div></div>`;
+    const goalView = getGoalView(app);
+    if (goalView.book) {
+        targetScoreHTML = `<div class="info-item"><label>목표 점수</label><div>${goalView.bookNone ? '없음 (고고익선 🚀)' : goalView.book}</div></div>`;
     } else {
-        targetScoreHTML = `<div class="info-item"><label>목표 점수</label><div>미입력</div></div>`;
+        targetScoreHTML = buildScoreRows([
+            ['커트라인', goalView.d.cutoff],
+            ...goalView.sections,
+            ['희망 점수', goalView.g.wish ? goalView.d.wish : null],
+        ]);
     }
 
     // 유입 경로 정리
@@ -1164,9 +1137,10 @@ function loadModalInfoTab(app) {
 
         <!-- 4. 목표 점수 -->
         <div class="info-card" style="margin-top: 16px;">
-            <h3 class="info-card-title"><i class="fas fa-bullseye"></i> 목표 점수 ${!app.no_target_score && (app.target_version === 'new' || app.target_cutoff_new || app.target_reading_new) ? '(일반 토플)' : !app.no_target_score && (app.target_cutoff_old || app.target_reading_old) ? '(호주 토플)' : ''}</h3>
+            <h3 class="info-card-title"><i class="fas fa-bullseye"></i> 목표 점수 ${goalView.book ? '' : (goalView.g.scale === 'old' ? '(호주 토플)' : '(일반 토플)')}</h3>
             <div class="score-grid">${targetScoreHTML}</div>
-            ${app.target_note ? `<div class="info-item"><label>희망점수 설명</label><div>${app.target_note}</div></div>` : ''}
+            ${goalView.book ? '' : `<div class="info-item"><label>신청 시점 목표</label><div>${goalView.d.line}</div></div>`}
+            ${app.target_note ? `<div class="info-item"><label>추가 설명</label><div>${app.target_note}</div></div>` : ''}
         </div>
 
         <!-- 5. 마감 기한 -->
@@ -5900,4 +5874,21 @@ async function _restartArchiveIfNeeded(app, correctionMode) {
         alert('첨삭 기록 보관 이동에 실패했습니다. 저장을 멈춥니다.\n\n' + (e.message || ''));
         return false;
     }
+}
+
+// ===== 목표 표시 (TXT · 요약 카드 · 기본정보가 같이 쓴다) =====
+// 판정과 글자는 js/target-goal.js 한 곳. 신청서에 적은 점수 기준이라 "신청 시점 목표"다(수강 중 목표는 성적 그래프 화면).
+// 입문서 신청 건은 목표 칸(target_score)이 따로라서 지금 표시 그대로 둔다.
+function getGoalView(app) {
+    const g = targetGoal(app);
+    const hasBookScore = app.target_score !== null && app.target_score !== undefined && app.target_score !== '';
+    if (!g.cutoff && !g.wish && (app.application_type === 'book_only' || hasBookScore)) {
+        const none = !!app.no_target_score;
+        return { book: none ? '없음 (고고익선)' : (hasBookScore ? `${app.target_score}점` : '미입력'), bookNone: none };
+    }
+    const d = targetGoal.describe(g);
+    const NAMES = { reading: 'Reading', listening: 'Listening', writing: 'Writing', speaking: 'Speaking' };
+    const order = g.scale === 'old' ? ['reading', 'listening', 'speaking', 'writing'] : ['reading', 'listening', 'writing', 'speaking'];
+    const sections = g.cutoff ? order.map(k => [NAMES[k], g.cutoff.sections[k] != null ? d.fmt(g.cutoff.sections[k]) : null]) : [];
+    return { g, d, sections, versionLabel: g.scale === 'old' ? '호주 토플 (0-120점)' : '일반 토플 (1-6 레벨)' };
 }

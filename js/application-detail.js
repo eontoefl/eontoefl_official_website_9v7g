@@ -436,6 +436,7 @@ function displayApplicationDetail(app) {
         ['Writing',   targetIsNew ? app.target_writing_new   : app.target_writing_old]
     ];
     const hasTargetSections = tgtSections.some(([, v]) => v || v === 0);
+    const wishGoal = targetGoal(app).wish;   // 내가 받고 싶은 점수 (없으면 null)
 
     const referrals = [
         app.referral_search_keyword ? ['검색 키워드', app.referral_search_keyword] : null,
@@ -753,7 +754,10 @@ function displayApplicationDetail(app) {
         <div class="s1-card">
             <div class="s1-card-title">목표 점수</div>
             ${app.no_target_score ? `
-                <div class="s1-value" style="font-weight: 600; color: #2f855a;">없음 · 고고익선 🚀</div>
+                <div class="s1-row">
+                    <div class="s1-label">커트라인</div>
+                    <div class="s1-value" style="font-weight: 600; color: #2f855a;">없음</div>
+                </div>
             ` : `
                 <div class="s1-row">
                     <div class="s1-label">커트라인</div>
@@ -770,8 +774,14 @@ function displayApplicationDetail(app) {
                 <div style="font-size: 12px; color: #94a3b8; margin-top: 8px;">영역별 최소 요구 점수</div>
                 ` : ''}
             `}
+            ${wishGoal ? `
+                <div class="s1-row" style="margin-top: 14px;">
+                    <div class="s1-label">내가 받고 싶은 점수</div>
+                    <div class="s1-total" style="color: #8a6d1f;">${formatNewScore(wishGoal.total)}<span class="s1-total-unit">레벨</span></div>
+                </div>
+            ` : ''}
             ${app.target_note || app.target_notes ? `
-                <div class="s1-note-label" style="margin-top: 20px;">개인 희망 점수 및 추가 설명</div>
+                <div class="s1-note-label" style="margin-top: 20px;">추가 설명</div>
                 <div class="s1-note">${escapeHtml(app.target_note || app.target_notes)}</div>
             ` : ''}
         </div>

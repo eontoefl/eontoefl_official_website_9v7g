@@ -89,5 +89,28 @@ for (const [no, name, input, latest, expNo, expTotal, expWhy1] of CASES) {
     passed += 4;
 })();
 
+// 화면 글자 (관리자 창·목록·TXT·엑셀이 같이 쓰는 한 줄)
+const TEXTS = [
+    ["커트라인 못 넘김",            { cur: 3.5, cut: 4.5 },                 "4.5 (커트라인)"],
+    ["커트라인 넘김 + 희망",        { cur: 5, cut: 4.5, wish: 5.5 },        "5.5 (희망 점수 · 커트라인 4.5 이미 넘김)"],
+    ["커트라인 없음 + 희망",        { noCut: true, wish: 5 },               "5.0 (희망 점수 · 커트라인 없음)"],
+    ["커트라인 넘김, 희망 없음",    { cur: 5, cut: 4.5 },                   "없음 (커트라인 4.5 이미 넘김, 희망 점수 미기재)"],
+    ["커트라인 없음, 희망 없음",    { noCut: true },                        "없음 (커트라인 없음, 희망 점수 미기재)"],
+    ["Overall 넘김, 영역 남음",     { cur: 4, curSec: S(4, 4.5, 3.5, 4), cut: 4, cutSec: S(4, 4.5, 4, 4.5) },
+                                                                            "4.0 (커트라인 · Overall은 넘김, 남은 영역 Writing 4.0, Speaking 4.5)"],
+    ["영역 점수를 모름",            { cur: 4, cut: 4, cutSec: S(null, null, 4, null) }, "4.0 (커트라인 · 영역별 점수 확인 필요)"],
+    ["옛 0~120점 커트라인",         { cur: 46, cutOld: 100 },               "100점 (커트라인)"],
+];
+for (const [name, input, expectLine] of TEXTS) {
+    try { assert.equal(targetGoal.describe(targetGoal(app(input))).line, expectLine); passed++; }
+    catch (e) { process.stdout.write("실패 [글자] " + name + ": " + e.message.split("\n")[0] + "\n"); process.exitCode = 1; }
+}
+(function textParts() {
+    const t = targetGoal.describe(targetGoal(app({ noCut: true })));
+    assert.equal(t.cutoff, "없음"); assert.equal(t.wish, "-"); assert.equal(t.now, "없음");
+    const u = targetGoal.describe(targetGoal(app({ cur: 3.5, cut: 4.5, wish: 5 })));
+    assert.equal(u.cutoff, "4.5"); assert.equal(u.wish, "5.0"); assert.equal(u.now, "4.5");
+    passed += 2;
+})();
 if (process.argv.includes("--table")) for (const r of rows) process.stdout.write([r.no, r.name, r.goals, r.now].join(" | ") + "\n");
-process.stdout.write((process.exitCode ? "실패 있음. " : "모두 통과. ") + passed + " / " + (CASES.length + 4) + "\n");
+process.stdout.write((process.exitCode ? "실패 있음. " : "모두 통과. ") + passed + " / " + (CASES.length + 4 + TEXTS.length + 2) + "\n");

@@ -102,7 +102,7 @@ function displayResults(applications) {
                         </div>
                         <div>
                             <div style="color: #64748b; margin-bottom: 4px;">목표 점수</div>
-                            <div style="font-weight: 600; color: #9480c5;">${app.target_cutoff_old || app.target_cutoff_new || '-'}</div>
+                            <div style="font-weight: 600; color: #9480c5;">${(() => { const goal = targetGoal(app); const text = targetGoal.describe(goal); return goal.now ? text.now : (goal.cutoff ? text.cutoff : '-'); })()}</div>
                         </div>
                     </div>
                 </div>
