@@ -2656,6 +2656,34 @@ function renderToeflAdminBadge() {
         el.innerHTML = '<span class="toefl-admin-badge toefl-badge-complete">' +
             '<i class="fas fa-check-circle"></i> ' + count + '회 등록 완료</span>';
     }
+    el.innerHTML += toeflAdminGoalBadge();
+}
+
+/** 최신 성적 한 줄을 목표 판정 입력 모양으로 (성적이 없으면 null) */
+function toeflAdminLatest() {
+    if (!toeflScoresAdmin.length) return null;
+    var s = toeflScoresAdmin.slice().sort(function(a, b) {
+        return new Date(a.test_date) - new Date(b.test_date);
+    }).pop();
+    return { overall: s.overall, reading: s.reading, listening: s.listening, writing: s.writing, speaking: s.speaking };
+}
+
+/** 수강 중 목표 흐름 (학생 마이페이지와 같은 판정 — 규칙은 js/target-goal.js 한 곳) */
+function toeflAdminProgress() {
+    var app = (studentData && studentData.app) ? studentData.app : {};
+    return targetGoal.progress(app, toeflAdminLatest(), app.target_goal_choice || null);
+}
+
+/** 목표를 넘긴 학생이 무엇을 골랐는지 (후기 정산은 '마무리'를 고른 학생에게만 안내된다) */
+function toeflAdminGoalBadge() {
+    var prog = toeflAdminProgress();
+    var badge = function(tone, icon, text) {
+        return ' <span class="toefl-admin-badge toefl-badge-' + tone + '"><i class="fas ' + icon + '"></i> ' + text + '</span>';
+    };
+    if (prog.step === 'finish') return badge('complete', 'fa-flag-checkered', '학생 선택: 마무리');
+    if (prog.step === 'celebrate') return badge('caution', 'fa-hourglass-half', '목표 달성 · 학생 선택 전');
+    if (prog.step === 'chasing_next' && prog.earned) return badge('complete', 'fa-bullseye', '학생 선택: 더 할래요');
+    return '';
 }
 
 function renderToeflAdminTable() {
@@ -2881,20 +2909,22 @@ function renderToeflAdminChart() {
     }
     if (hasWish) {
         annotations.wish = hlineFn(wish, 'rgba(217, 164, 65, 0.8)', '#c1962f',
-            '다음 목표 ' + wish.toFixed(1), 'end');
+            (hasCutoff ? '다음 목표 ' : '목표 ') + wish.toFixed(1), 'end');
     }
 
     if (toeflAdminChartInstance) {
         toeflAdminChartInstance.destroy();
     }
 
-    // 축하: "지금 활성 목표"만. 다음 목표를 이미 세웠으면 커트라인 폭죽은 띄우지 않는다(선을 물러나게 한 것과 일관).
+    // 축하: 학생 마이페이지와 같은 판정. "수강 중에 넘긴 목표"만 축하한다 —
+    // 다음 목표를 좇는 동안이나 신청 때 이미 넘긴 목표에는 폭죽을 띄우지 않는다.
     var celebrateIdx = -1;
     var celebrateText = '🎉 목표 달성';
-    if (hasWish && groupMetAt(lastIdx, wish, goalSecTargets('wish'))) {
-        celebrateIdx = lastIdx; celebrateText = '🎉 다음목표 달성';
-    } else if (!hasWish && hasCutoff && groupMetAt(lastIdx, cutoff, goalSecTargets('cutoff'))) {
-        celebrateIdx = lastIdx; celebrateText = '🎉 커트라인 달성';
+    var celProg = toeflAdminProgress();
+    if ((celProg.step === 'celebrate' || celProg.step === 'finish') && celProg.reached && celProg.earned) {
+        celebrateIdx = lastIdx;
+        celebrateText = (celProg.reached.kind === 'cutoff') ? '🎉 커트라인 달성'
+            : (hasCutoff ? '🎉 다음목표 달성' : '🎉 목표 달성');
     }
 
     // 목표 도달 점 위에 폭죽 + 말풍선 오버레이 (hover 없이 상시)

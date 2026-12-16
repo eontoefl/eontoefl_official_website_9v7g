@@ -3,7 +3,7 @@
 // 목표 목록 = [커트라인(있으면), 희망 점수(있고 커트라인보다 높으면)]
 // 지금 목표 = 그중 아직 못 넘긴 첫 번째
 //
-// 이 파일이 원본이다. 개별분석(n8n 코드 노드)과 테스트룸에는 이 함수를 글자 그대로 붙여 쓴다.
+// 이 파일이 원본이다. 개별분석(n8n 코드 노드)에는 targetGoal 함수를 글자 그대로 붙여 쓰고, 테스트룸에는 이 파일을 통째로 복사해 둔다(js/target-goal.js).
 // 규칙이 바뀌면 여기를 고치고, tests/target-goal.test.js 를 돌린 뒤, 붙여 쓴 곳도 같이 바꾼다.
 //
 // 브라우저 전역 함수 방식(다른 js 파일과 동일). 전역 이름은 targetGoal 하나만 만든다.
@@ -192,4 +192,44 @@ targetGoal.describe = function (g) {
     }
     return { cutoff: g.cutoff ? fmt(g.cutoff.total) : '없음', wish: g.wish ? fmt(g.wish.total) : '-',
              now: now, note: note, line: now + ' (' + note + ')', fmt: fmt };
+};
+
+/**
+ * 수강 중 흐름 (마이페이지, 관리자 성적 그래프가 같이 쓴다).
+ * 신청서 한 줄 + 최신 성적 + 학생이 고른 답으로 "지금 어느 단계인가"를 정한다.
+ * @param {Object} app - 신청서 한 건
+ * @param {Object|null} latest - 최신 성적(레벨) { overall, reading, listening, writing, speaking }. 없으면 null
+ * @param {string|null} choice - 목표를 넘긴 뒤 학생이 고른 답: null(아직 안 고름) | 'continue'(더 할래요) | 'finish'(마무리)
+ * @returns {Object}
+ *   step     'none'          목표가 없다
+ *            'chasing'       첫 목표를 향해 가는 중
+ *            'chasing_next'  첫 목표는 넘겼고 다음 목표를 향해 가는 중
+ *            'celebrate'     수강 중에 목표를 넘겼다 → 축하 + "마무리 / 더 할래요"
+ *            'finish'        학생이 마무리를 골랐다
+ *            'suggest'       신청 때 이미 넘긴 목표뿐이고 다음 목표가 없다 → 축하 없이 목표 정하기 권유
+ *   apply    신청 시점 판정 (targetGoal(app))
+ *   cur      지금 판정 (최신 성적 기준)
+ *   reached  지금까지 넘긴 마지막 목표 | null
+ *   earned   reached 를 수강 중에 넘겼는가 (신청 때 이미 넘긴 목표는 false → 축하하지 않는다)
+ */
+targetGoal.progress = function (app, latest, choice) {
+    var apply = targetGoal(app);
+    var cur = latest ? targetGoal(app, latest) : apply;
+    var reached = null;
+    for (var i = 0; i < cur.goals.length; i++) { if (cur.goals[i].met) reached = cur.goals[i]; else break; }
+    var earned = false;
+    if (reached) {
+        earned = true;
+        for (var j = 0; j < apply.goals.length; j++) {
+            if (apply.goals[j].kind === reached.kind && apply.goals[j].met) earned = false;
+        }
+    }
+    var step;
+    if (!cur.goals.length) step = 'none';
+    else if (choice === 'finish') step = 'finish';
+    else if (!reached) step = 'chasing';
+    else if (!earned) step = cur.now ? 'chasing_next' : 'suggest';
+    else if (cur.now && choice === 'continue') step = 'chasing_next';
+    else step = 'celebrate';
+    return { step: step, apply: apply, cur: cur, reached: reached, earned: earned };
 };

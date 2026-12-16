@@ -112,5 +112,29 @@ for (const [name, input, expectLine] of TEXTS) {
     assert.equal(u.cutoff, "4.5"); assert.equal(u.wish, "5.0"); assert.equal(u.now, "4.5");
     passed += 2;
 })();
+// 수강 중 흐름 (마이페이지, 관리자 성적 그래프)
+const L = (o, r, l, w, s) => ({ overall: o, reading: r, listening: l, writing: w, speaking: s });
+const FLOW = [
+    ["목표 없음",                                   { noCut: true },                       L(4),   null,       "none"],
+    ["커트 4.5, 시험 4.0",                          { cur: 3.5, cut: 4.5 },                L(4),   null,       "chasing"],
+    ["커트 4.5, 시험 4.5 → 축하",                   { cur: 3.5, cut: 4.5 },                L(4.5), null,       "celebrate"],
+    ["커트 4.5·희망 5.5, 시험 4.5 → 희망이 있어도 축하부터", { cur: 3.5, cut: 4.5, wish: 5.5 }, L(4.5), null,  "celebrate"],
+    ["위에서 더 할래요",                            { cur: 3.5, cut: 4.5, wish: 5.5 },     L(4.5), "continue", "chasing_next"],
+    ["위에서 마무리",                               { cur: 3.5, cut: 4.5, wish: 5.5 },     L(4.5), "finish",   "finish"],
+    ["더 할래요 뒤 희망 5.5까지 달성 → 다시 축하",  { cur: 3.5, cut: 4.5, wish: 5.5 },     L(5.5), "continue", "celebrate"],
+    ["결정 10: 커트 4.5·현재 5.0·희망 5.5, 시험 5.0 → 축하 없음", { cur: 5, cut: 4.5, wish: 5.5 }, L(5), null, "chasing_next"],
+    ["결정 10 뒤 시험 5.5 → 축하",                  { cur: 5, cut: 4.5, wish: 5.5 },       L(5.5), null,       "celebrate"],
+    ["신청 때 커트라인을 넘겼고 희망 없음(옛 신청)", { cur: 5, cut: 4.5 },                 L(5),   null,       "suggest"],
+    ["커트라인 없음·희망 5.0, 시험 4.5",            { noCut: true, wish: 5 },              L(4.5), null,       "chasing"],
+    ["커트라인 없음·희망 5.0, 시험 5.0 → 축하",     { noCut: true, wish: 5 },              L(5),   null,       "celebrate"],
+    ["총점은 넘겼지만 영역이 남음",                 { cur: 3.5, cut: 4, cutSec: S(null, null, 4, null) }, L(4, 4, 4, 3.5, 4), null, "chasing"],
+    ["영역까지 넘김 → 축하",                        { cur: 3.5, cut: 4, cutSec: S(null, null, 4, null) }, L(4, 4, 4, 4, 4),   null, "celebrate"],
+    ["옛 95점(같은 구간)·커트 5.0, 시험 5.0 → 축하", { cur: 95, cut: 5 },                  L(5),   null,       "celebrate"],
+    ["성적이 아직 없음",                            { cur: 3.5, cut: 4.5 },                null,   null,       "chasing"],
+];
+for (const [name, input, latest, choice, expectStep] of FLOW) {
+    try { assert.equal(targetGoal.progress(app(input), latest, choice).step, expectStep); passed++; }
+    catch (e) { process.stdout.write("실패 [흐름] " + name + ": " + e.message.split("\n")[0] + "\n"); process.exitCode = 1; }
+}
 if (process.argv.includes("--table")) for (const r of rows) process.stdout.write([r.no, r.name, r.goals, r.now].join(" | ") + "\n");
-process.stdout.write((process.exitCode ? "실패 있음. " : "모두 통과. ") + passed + " / " + (CASES.length + 4 + TEXTS.length + 2) + "\n");
+process.stdout.write((process.exitCode ? "실패 있음. " : "모두 통과. ") + passed + " / " + (CASES.length + 4 + TEXTS.length + 2 + FLOW.length) + "\n");
