@@ -1,0 +1,150 @@
+// ===== 목표 규칙 (한 곳) =====
+//
+// 목표 목록 = [커트라인(있으면), 희망 점수(있고 커트라인보다 높으면)]
+// 지금 목표 = 그중 아직 못 넘긴 첫 번째
+//
+// 이 파일이 원본이다. 개별분석(n8n 코드 노드)과 테스트룸에는 이 함수를 글자 그대로 붙여 쓴다.
+// 규칙이 바뀌면 여기를 고치고, tests/target-goal.test.js 를 돌린 뒤, 붙여 쓴 곳도 같이 바꾼다.
+//
+// 브라우저 전역 함수 방식(다른 js 파일과 동일). 전역 이름은 targetGoal 하나만 만든다.
+// 입력은 신청서 DB 한 줄, 또는 신청서 화면에서 모은 값(칸 이름이 DB와 같다).
+
+/**
+ * @param {Object} app - 신청서 한 건
+ *   has_toefl_score, score_total_new, score_total_old, score_{reading|listening|writing|speaking}_new,
+ *   no_target_score, target_cutoff_new, target_{reading|listening|writing|speaking}_new,
+ *   target_wish_new, target_wish_{reading|listening|writing|speaking},
+ *   target_cutoff_old, target_{reading|listening|writing|speaking}_old (호주 탭)
+ * @param {Object} [latest] - 수강 중 최신 성적(레벨). { overall, reading, listening, writing, speaking }
+ *   주면 신청서의 현재 점수 대신 이 성적으로 "넘김"을 판정한다. 안 주면 신청 시점 기준이다.
+ * @returns {Object}
+ *   scale        'new'(1~6 레벨) | 'old'(호주 0~120)
+ *   current      { scale: 'new'|'old'|null, raw, level, sections }
+ *   cutoff       { total, sections } | null     커트라인 (없으면 null)
+ *   wish         { total, sections } | null     희망 점수 (없으면 null)
+ *   wishIgnored  희망 점수가 커트라인보다 높지 않아 목표로 치지 않음
+ *   goals        [{ no: 1|2, kind: 'cutoff'|'wish', total, sections, met, why }]
+ *                why: 'met' | 'no_score' | 'below' | 'same_band' | 'section_below' | 'section_unknown'
+ *   now          goals 중 아직 못 넘긴 첫 번째 | null
+ */
+function targetGoal(app, latest) {
+    app = app || {};
+    var SECTIONS = ['reading', 'listening', 'writing', 'speaking'];
+
+    function num(v) {
+        if (v == null || String(v).trim() === '') return null;
+        var n = Number(v);
+        return isFinite(n) ? n : null;
+    }
+    // 레벨 값(1~6, 0.5 단위)만 인정
+    function level(v) {
+        var n = num(v);
+        return (n !== null && n >= 1 && n <= 6 && Math.round(n * 2) === n * 2) ? n : null;
+    }
+    // 옛 총점(0~120) → 레벨 구간. 신청서 드롭다운, 개별분석 환산표와 같은 구간.
+    function oldToLevel(t) {
+        return t >= 111 ? 6 : t >= 101 ? 5.5 : t >= 91 ? 5 : t >= 81 ? 4.5 :
+               t >= 66 ? 4 : t >= 52 ? 3.5 : t >= 39 ? 3 : t >= 29 ? 2.5 : 2;
+    }
+    function readSections(keyOf, read) {
+        var out = {};
+        for (var i = 0; i < SECTIONS.length; i++) {
+            var v = read(app[keyOf(SECTIONS[i])]);
+            if (v !== null) out[SECTIONS[i]] = v;
+        }
+        return out;
+    }
+    function hasAny(obj) { for (var k in obj) { if (obj.hasOwnProperty(k)) return true; } return false; }
+
+    // ----- 현재 점수 -----
+    var current = { scale: null, raw: null, level: null, sections: {} };
+    if (latest) {
+        var lv = level(latest.overall);
+        if (lv !== null) {
+            current = { scale: 'new', raw: lv, level: lv, sections: {} };
+            for (var i = 0; i < SECTIONS.length; i++) {
+                var sv = level(latest[SECTIONS[i]]);
+                if (sv !== null) current.sections[SECTIONS[i]] = sv;
+            }
+        }
+    } else if (String(app.has_toefl_score || '').toLowerCase() === 'yes') {
+        var rawNew = num(app.score_total_new), rawOld = num(app.score_total_old);
+        var raw = rawNew !== null ? rawNew : rawOld;
+        if (raw !== null && raw <= 6 && level(raw) !== null) {
+            current = { scale: 'new', raw: raw, level: raw,
+                        sections: readSections(function (s) { return 'score_' + s + '_new'; }, level) };
+        } else if (raw !== null && raw > 6 && raw <= 120) {
+            current = { scale: 'old', raw: raw, level: oldToLevel(raw), sections: {} };
+        }
+    }
+
+    // ----- 커트라인 -----
+    var noCutoffFlag = app.no_target_score === true || app.no_target_score === 'true';
+    var cutNew = level(app.target_cutoff_new);
+    var cutNewSec = readSections(function (s) { return 'target_' + s + '_new'; }, level);
+    var cutOld = num(app.target_cutoff_old);
+    if (cutOld !== null && !(cutOld >= 7 && cutOld <= 120)) cutOld = null;
+    var cutOldSec = readSections(function (s) { return 'target_' + s + '_old'; }, num);
+
+    // 호주(0~120) 목표는 레벨 목표가 하나도 없을 때만 인정한다.
+    var scale = (cutNew === null && !hasAny(cutNewSec) && (cutOld !== null || hasAny(cutOldSec))) ? 'old' : 'new';
+
+    var cutoff = null;
+    if (!noCutoffFlag) {
+        if (scale === 'new' && (cutNew !== null || hasAny(cutNewSec))) cutoff = { total: cutNew, sections: cutNewSec };
+        if (scale === 'old') cutoff = { total: cutOld, sections: cutOldSec };
+    }
+
+    // ----- 희망 점수 (레벨 체계만) -----
+    var wish = null, wishIgnored = false;
+    var wishTotal = level(app.target_wish_new);
+    if (scale === 'new' && wishTotal !== null) {
+        wish = { total: wishTotal, sections: readSections(function (s) { return 'target_wish_' + s; }, level) };
+        if (cutoff && cutoff.total !== null && wishTotal <= cutoff.total) wishIgnored = true;
+    }
+
+    // ----- "넘김" 판정 -----
+    function judge(goal) {
+        if (current.scale === null) return 'no_score';
+        var secKeys = [];
+        for (var k in goal.sections) { if (goal.sections.hasOwnProperty(k)) secKeys.push(k); }
+
+        if (scale === 'old') {
+            // 호주: 같은 0~120 체계끼리만 비교한다.
+            if (current.scale !== 'old') return 'section_unknown';
+            if (goal.total !== null && current.raw < goal.total) return 'below';
+            return secKeys.length ? 'section_unknown' : 'met';
+        }
+        if (current.scale === 'old') {
+            // 옛 0~120 점수: 구간이 목표보다 확실히 높을 때만 넘김. 같은 구간이면 못 넘긴 것으로 본다.
+            if (goal.total !== null) {
+                if (current.level < goal.total) return 'below';
+                if (current.level === goal.total) return 'same_band';
+            }
+            return secKeys.length ? 'section_unknown' : 'met';
+        }
+        if (goal.total !== null && current.level < goal.total) return 'below';
+        for (var j = 0; j < secKeys.length; j++) {
+            var cur = current.sections[secKeys[j]];
+            if (cur == null) return 'section_unknown';
+            if (cur < goal.sections[secKeys[j]]) return 'section_below';
+        }
+        return 'met';
+    }
+
+    // ----- 목표 목록, 지금 목표 -----
+    var goals = [];
+    function push(kind, goal) {
+        var why = judge(goal);
+        goals.push({ no: goals.length + 1, kind: kind, total: goal.total, sections: goal.sections,
+                     met: why === 'met', why: why });
+    }
+    if (cutoff) push('cutoff', cutoff);
+    if (wish && !wishIgnored) push('wish', wish);
+
+    var now = null;
+    for (var g = 0; g < goals.length; g++) { if (!goals[g].met) { now = goals[g]; break; } }
+
+    return { scale: scale, current: current, cutoff: cutoff, wish: wish, wishIgnored: wishIgnored,
+             goals: goals, now: now };
+}
