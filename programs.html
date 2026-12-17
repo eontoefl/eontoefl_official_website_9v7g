@@ -648,22 +648,9 @@
                     <!-- 스라첨삭 -->
                     <div id="sra" class="content-section">
                         <h2>스라첨삭</h2>
-                        <div class="program-card">
-                            <div class="sra-icon"><i class="fas fa-pen-nib"></i></div>
-                            <span class="sra-badge">준비중</span>
-                            <h3 class="sra-title">상세페이지 준비중입니다</h3>
-                            <p class="sra-sub">Speaking &amp; Writing 첨삭 프로그램</p>
-                            <div class="sra-info">
-                                <div class="sra-info-row">
-                                    <span class="sra-info-label"><i class="fas fa-user-check"></i> 이용 대상</span>
-                                    <span class="sra-info-value">내벨업챌린지 수강생 전용</span>
-                                </div>
-                                <div class="sra-info-row">
-                                    <span class="sra-info-label"><i class="fas fa-won-sign"></i> 추가 수강료</span>
-                                    <span class="sra-info-value">내벨업챌린지 + 20만원</span>
-                                </div>
-                            </div>
-                            <p class="sra-notice"><i class="fas fa-circle-info"></i> 8월부터 가격 인상 예정입니다.</p>
+                        <!-- 스라첨삭 상세페이지: sra/detail.html을 그대로 불러와 높이를 내용에 맞춤(공홈 CSS와 섞이지 않게 분리) -->
+                        <div class="sra-detail">
+                            <iframe id="sraFrame" data-src="sra/detail.html?v=20261217" title="스라첨삭 상세" scrolling="no"></iframe>
                         </div>
                     </div>
                 </main>
@@ -694,6 +681,11 @@
             letter-spacing: 0.02em;
         }
         html, body { overflow-x: clip; }
+
+        /* 스라첨삭 상세페이지(iframe): 화면 양끝까지 흰 바탕 */
+        .sra-detail { width: 100vw; margin: 0 0 0 calc(50% - 50vw); background: #fff; border-top: 1px solid #eee8f1; }
+        body.sra-on .page-layout, body.sra-on .cl-page-main { background: #fff; padding-top: 0; padding-bottom: 0; }
+        .sra-detail iframe { display: block; width: 100%; height: 1600px; border: 0; }
 
         /* 형광펜 수식 헤더 (내벨업챌린지 = 매일 훈련 + 스라첨삭) */
         .nv-hero { background: #ffffff; padding: 84px 20px 64px; text-align: center; }
@@ -827,6 +819,48 @@
                 const el = document.getElementById(id);
                 if (el) el.classList.add('active');
                 tabLinks.forEach(a => a.classList.toggle('on', a.dataset.sec === id));
+                document.body.classList.toggle('sra-on', id === 'sra');
+                if (id === 'sra') { loadSra(); window.dispatchEvent(new Event('resize')); }
+            }
+
+            // 스라첨삭 상세: 탭을 처음 열 때만 불러오고, 내용 높이에 맞춰 늘림
+            function loadSra() {
+                const fr = document.getElementById('sraFrame');
+                if (!fr || fr.getAttribute('src')) return;
+                // 화면 양끝까지(스크롤바 폭 제외)
+                const box = fr.parentElement;
+                const bleed = () => {
+                    box.style.marginLeft = '0px';
+                    box.style.width = document.documentElement.clientWidth + 'px';
+                    box.style.marginLeft = (-box.getBoundingClientRect().left) + 'px';
+                };
+                bleed();
+                window.addEventListener('resize', bleed);
+                fr.addEventListener('load', () => {
+                    const doc = fr.contentDocument;
+                    if (!doc) return;
+                    const fit = () => { fr.style.height = doc.body.scrollHeight + 'px'; };
+                    fit();
+                    if ('ResizeObserver' in window) new ResizeObserver(fit).observe(doc.body);
+                    window.addEventListener('resize', fit);
+                    doc.querySelectorAll('img').forEach(im => im.addEventListener('load', fit));
+                    // 상세 안 링크: #이동은 바깥 화면을 스크롤, 다른 주소는 새 창/바깥 창으로
+                    doc.addEventListener('click', (e) => {
+                        const a = e.target.closest('a[href]');
+                        if (!a) return;
+                        const href = a.getAttribute('href');
+                        if (href.startsWith('#')) {
+                            const t = doc.getElementById(href.slice(1));
+                            if (!t) return;
+                            e.preventDefault();
+                            const top = fr.getBoundingClientRect().top + t.getBoundingClientRect().top + window.scrollY - navHeight() - 56;
+                            window.scrollTo({ top, behavior: 'smooth' });
+                        } else if (!a.target) {
+                            a.target = '_top';
+                        }
+                    });
+                });
+                fr.setAttribute('src', fr.dataset.src);
             }
 
             // 수식 단어 클릭: 주소의 #만 바꾸고 화면은 튀지 않게
