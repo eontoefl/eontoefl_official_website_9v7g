@@ -201,8 +201,12 @@ function applyFunnelGating(segment) {
     links.forEach(a => {
         const text = (a.textContent || '').replace(/\s+/g, ' ').trim();
 
+        // 상단 메뉴 영문 'REGISTER'(2026-12-17): 가는 곳만 바꾸고 글자는 REGISTER 그대로 둔다.
+        // (신청서 페이지 자기 자신 메뉴(aria-current)는 예전처럼 건드리지 않는다.)
+        const isNavRegister = text === 'REGISTER' && !!a.closest('nav') && !a.hasAttribute('aria-current');
+
         // 바꿀 대상: 실제 신청 CTA 문구만
-        if (!/신청하기|수강 신청|신청서 작성/.test(text)) return;
+        if (!isNavRegister && !/신청하기|수강 신청|신청서 작성/.test(text)) return;
 
         let target;
         if (a.closest('footer')) {
@@ -215,7 +219,7 @@ function applyFunnelGating(segment) {
         if (!target) return;
 
         a.setAttribute('href', target.href);
-        _setLinkLabel(a, target.label, target.keepNote);
+        if (!isNavRegister) _setLinkLabel(a, target.label, target.keepNote);
     });
 }
 
