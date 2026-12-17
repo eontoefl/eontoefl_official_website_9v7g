@@ -1552,7 +1552,7 @@ td:nth-child(5) {
 
     .nav-menu .nav-item > a {
         display: block;
-        padding: 12px 8px;
+        padding: 12px 8px 5px; /* 2026-12-17: 글자와 아래 줄 사이를 좁힘(아래 12px → 5px) */
         font-size: 15px;
     }
 
