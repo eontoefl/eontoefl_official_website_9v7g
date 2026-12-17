@@ -92,13 +92,20 @@
         </div>
     </nav>
 
-    <!-- Page Header -->
-    <section class="page-header">
-        <div class="container">
-            <h1>프로그램 안내</h1>
-            <p>당신의 레벨과 목표에 맞는 프로그램을 선택하세요</p>
-        </div>
+    <!-- Page Header: 내벨업챌린지 = 매일 훈련 + 스라첨삭 (형광펜 수식) -->
+    <section class="nv-hero" id="nvHero" aria-label="내벨업챌린지 구성">
+        <h1 class="nv-eq">
+            <span class="nv-name">내벨업챌린지</span><span class="nv-op nv-op-eq" aria-hidden="true">=</span>
+            <a class="nv-t" href="#basic" data-sec="basic"><b>매일 훈련</b><small>실전 화면 그대로, 매일 컴퓨터로</small></a>
+            <span class="nv-op" aria-hidden="true">+</span>
+            <a class="nv-t" href="#sra" data-sec="sra"><b>스라첨삭</b><small>모범답안 대신, 내 답안을 고쳐요</small></a>
+        </h1>
+        <p class="nv-hint">선생님 풀이 구경은 그만하고, 이제 직접 풀고 고쳐 보세요.</p>
     </section>
+    <!-- 아래로 내려가면 상단에 따라오는 얇은 줄 -->
+    <div class="nv-mini" id="nvMini">
+        <span class="nv-mini-s"><span class="nv-mini-nm">내벨업챌린지</span><span class="nv-op" aria-hidden="true">=</span><a href="#basic" data-sec="basic">매일 훈련</a><span class="nv-op" aria-hidden="true">+</span><a href="#sra" data-sec="sra">스라첨삭</a></span>
+    </div>
 
     <!-- Page Layout (Full Width - No Sidebar) -->
     <div class="page-layout">
@@ -688,6 +695,44 @@
         }
         html, body { overflow-x: clip; }
 
+        /* 형광펜 수식 헤더 (내벨업챌린지 = 매일 훈련 + 스라첨삭) */
+        .nv-hero { background: #ffffff; padding: 84px 20px 64px; text-align: center; }
+        .nv-eq { display: flex; justify-content: center; align-items: flex-start; gap: 26px; flex-wrap: wrap; margin: 0; font-size: inherit; }
+        .nv-name { font-size: 46px; font-weight: 900; letter-spacing: -1.4px; color: #1e293b; line-height: 1.1; }
+        .nv-op { font-weight: 300; color: #c3b8d2; font-size: 44px; line-height: 1.05; }
+        .nv-t { display: inline-block; text-align: center; text-decoration: none; color: #c9c0d6; transition: color .25s; cursor: pointer; }
+        .nv-t b { position: relative; z-index: 0; display: inline-block; font-size: 46px; font-weight: 900; letter-spacing: -1.4px; line-height: 1.1; }
+        .nv-t b::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: 2px; height: 18px; background: #ffe9a6; border-radius: 4px; z-index: -1; transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.3,.8,.3,1); }
+        .nv-t small { display: block; font-size: 13px; font-weight: 500; margin-top: 10px; color: #b9b0c6; transition: color .25s; }
+        .nv-t.on { color: #5b4a72; }
+        .nv-t.on b::after { transform: scaleX(1); }
+        .nv-t.on small { color: #64748b; }
+        .nv-t:not(.on):hover { color: #a597b8; }
+        .nv-hint { font-size: 12.5px; color: #a79cb6; margin: 28px 0 0; letter-spacing: .2px; word-break: keep-all; }
+        .nv-mini { position: fixed; left: 0; right: 0; top: 0; z-index: 990; background: rgba(255,255,255,.96); border-bottom: 1px solid #ece6f0; padding: 10px 20px; text-align: center; transform: translateY(-120%); transition: transform .25s; pointer-events: none; }
+        .nv-mini.show { transform: none; pointer-events: auto; }
+        .nv-mini-s { display: inline-flex; align-items: baseline; gap: 10px; font-size: 15px; font-weight: 900; }
+        .nv-mini-nm { color: #1e293b; }
+        .nv-mini .nv-op { font-size: 15px; line-height: 1; }
+        .nv-mini a { position: relative; z-index: 0; color: #c9c0d6; text-decoration: none; }
+        .nv-mini a.on { color: #5b4a72; }
+        .nv-mini a.on::after { content: ""; position: absolute; left: -3px; right: -3px; bottom: 1px; height: 7px; background: #ffe9a6; z-index: -1; border-radius: 2px; }
+        /* 수식이 제목 역할을 하므로 본문 위 작은 제목(내벨업챌린지/스라첨삭)은 숨김 */
+        .cl-page-main .content-section > h2 { display: none; }
+        #sra .program-card { margin-top: 8px; }
+        @media (max-width: 600px) {
+            .nv-hero { padding: 48px 14px 40px; }
+            .nv-eq { gap: 10px 14px; }
+            .nv-name { font-size: 30px; flex-basis: 100%; margin-bottom: 6px; }
+            .nv-op-eq { display: none; }
+            .nv-op { font-size: 28px; }
+            .nv-t b { font-size: 28px; }
+            .nv-t b::after { height: 11px; }
+            .nv-t small { font-size: 11px; margin-top: 6px; }
+            .nv-mini-s { font-size: 13px; }
+            .nv-mini .nv-op { font-size: 13px; }
+        }
+
         /* 스라첨삭(준비중) 카드: 라일락 위 흰 강조 카드 + 모브 액센트 (좌측보더 없음) */
         #sra > h2 { max-width: 620px; margin: 8px auto 22px; }
         #sra .program-card {
@@ -763,11 +808,41 @@
         document.addEventListener('DOMContentLoaded', () => {
             const sections = document.querySelectorAll('.content-section');
 
+            const tabLinks = document.querySelectorAll('.nv-t, .nv-mini a');
             function showSection(id) {
                 sections.forEach(s => s.classList.remove('active'));
                 const el = document.getElementById(id);
                 if (el) el.classList.add('active');
+                tabLinks.forEach(a => a.classList.toggle('on', a.dataset.sec === id));
             }
+
+            // 수식 단어 클릭: 주소의 #만 바꾸고 화면은 튀지 않게
+            tabLinks.forEach(a => a.addEventListener('click', (e) => {
+                e.preventDefault();
+                const id = a.dataset.sec;
+                history.replaceState(null, '', '#' + id);
+                showSection(id);
+                // 아래 얇은 줄에서 바꾼 경우: 본문 맨 위로
+                if (a.closest('.nv-mini')) {
+                    const top = document.querySelector('.page-layout').getBoundingClientRect().top + window.scrollY - navHeight() - 44;
+                    window.scrollTo({ top, behavior: 'smooth' });
+                }
+            }));
+
+            // 수식이 화면 밖으로 나가면 상단바 아래에 얇은 줄 표시
+            const hero = document.getElementById('nvHero');
+            const mini = document.getElementById('nvMini');
+            function navHeight() {
+                const nav = document.querySelector('.navbar');
+                return nav ? nav.getBoundingClientRect().height : 0;
+            }
+            function syncMini() {
+                mini.style.top = navHeight() + 'px';
+                mini.classList.toggle('show', hero.getBoundingClientRect().bottom < navHeight());
+            }
+            window.addEventListener('scroll', syncMini, { passive: true });
+            window.addEventListener('resize', syncMini);
+            syncMini();
 
             function current() {
                 const h = window.location.hash.replace('#', '');
