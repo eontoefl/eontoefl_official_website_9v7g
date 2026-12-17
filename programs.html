@@ -707,7 +707,20 @@
         .nv-t.on { color: #5b4a72; }
         .nv-t.on b::after { transform: scaleX(1); }
         .nv-t.on small { color: #64748b; }
-        .nv-t:not(.on):hover { color: #a597b8; }
+        .nv-t { transition: color .25s, transform .2s; }
+        .nv-t:not(.on):hover { color: #a597b8; transform: translateY(-3px); }
+        .nv-t:not(.on):hover b::after { transform: scaleX(1); opacity: .45; }
+        .nv-t:active { transform: scale(.97); }
+        /* 누를 수 있다는 안내: 안 고른 단어에 형광펜이 그어졌다 사라짐(반복, 한 번 누르면 멈춤) */
+        .nv-t:not(.on).hinting { animation: nvPeekColor 3.6s ease-in-out infinite; }
+        .nv-t:not(.on).hinting b::after { animation: nvPeek 3.6s ease-in-out infinite; }
+        @keyframes nvPeek { 0%,40% { transform: scaleX(0); opacity: .75; } 62%,80% { transform: scaleX(1); opacity: .75; } 92%,100% { transform: scaleX(1); opacity: 0; } }
+        @keyframes nvPeekColor { 0%,40%,100% { color: #c9c0d6; } 62%,85% { color: #9f8fb5; } }
+        .content-section.nv-in { animation: nvPaneIn .35s ease; }
+        @keyframes nvPaneIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) {
+            .nv-t.hinting, .nv-t.hinting b::after, .content-section.nv-in { animation: none; }
+        }
         .nv-hint { font-size: 12.5px; color: #a79cb6; margin: 28px 0 0; letter-spacing: .2px; word-break: keep-all; }
         .nv-mini { position: fixed; left: 0; right: 0; top: 0; z-index: 990; background: rgba(255,255,255,.96); border-bottom: 1px solid #ece6f0; padding: 10px 20px; text-align: center; transform: translateY(-120%); transition: transform .25s; pointer-events: none; }
         .nv-mini.show { transform: none; pointer-events: auto; }
@@ -817,11 +830,17 @@
             }
 
             // 수식 단어 클릭: 주소의 #만 바꾸고 화면은 튀지 않게
+            const heroLinks = document.querySelectorAll('.nv-t');
+            const hintTimer = setTimeout(() => heroLinks.forEach(x => x.classList.add('hinting')), 1200);
             tabLinks.forEach(a => a.addEventListener('click', (e) => {
                 e.preventDefault();
                 const id = a.dataset.sec;
+                clearTimeout(hintTimer);
+                heroLinks.forEach(x => x.classList.remove('hinting'));
                 history.replaceState(null, '', '#' + id);
                 showSection(id);
+                const sec = document.getElementById(id);
+                if (sec) { sec.classList.remove('nv-in'); void sec.offsetWidth; sec.classList.add('nv-in'); }
                 // 아래 얇은 줄에서 바꾼 경우: 본문 맨 위로
                 if (a.closest('.nv-mini')) {
                     const top = document.querySelector('.page-layout').getBoundingClientRect().top + window.scrollY - navHeight() - 44;
