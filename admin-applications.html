@@ -79,11 +79,11 @@
         <!-- 신청 유형 탭 -->
         <div class="admin-card" style="padding: 0; margin-bottom: 0; border-bottom: none; border-radius: 12px 12px 0 0;">
             <div id="appTypeTabs" style="display: flex; border-bottom: 2px solid #e2e8f0;">
-                <button class="app-type-tab active" data-type="all" onclick="switchAppTypeTab('all')" style="flex: 1; padding: 14px 20px; border: none; background: none; font-size: 14px; font-weight: 600; color: #9480c5; cursor: pointer; border-bottom: 3px solid #9480c5; margin-bottom: -2px; transition: all 0.2s;">
-                    전체 <span id="tabCountAll" style="background: #9480c5; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-left: 4px;">0</span>
+                <button class="app-type-tab" data-type="all" onclick="switchAppTypeTab('all')" style="flex: 1; padding: 14px 20px; border: none; background: none; font-size: 14px; font-weight: 600; color: #94a3b8; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s;">
+                    전체 <span id="tabCountAll" style="background: #e2e8f0; color: #64748b; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-left: 4px;">0</span>
                 </button>
-                <button class="app-type-tab" data-type="challenge" onclick="switchAppTypeTab('challenge')" style="flex: 1; padding: 14px 20px; border: none; background: none; font-size: 14px; font-weight: 600; color: #94a3b8; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s;">
-                    내벨업챌린지 <span id="tabCountChallenge" style="background: #e2e8f0; color: #64748b; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-left: 4px;">0</span>
+                <button class="app-type-tab active" data-type="challenge" onclick="switchAppTypeTab('challenge')" style="flex: 1; padding: 14px 20px; border: none; background: none; font-size: 14px; font-weight: 600; color: #9480c5; cursor: pointer; border-bottom: 3px solid #9480c5; margin-bottom: -2px; transition: all 0.2s;">
+                    내벨업챌린지 <span id="tabCountChallenge" style="background: #9480c5; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-left: 4px;">0</span>
                 </button>
                 <button class="app-type-tab" data-type="book_only" onclick="switchAppTypeTab('book_only')" style="flex: 1; padding: 14px 20px; border: none; background: none; font-size: 14px; font-weight: 600; color: #94a3b8; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s;">
                     📖 입문서 신청 <span id="tabCountBook" style="background: #e2e8f0; color: #64748b; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-left: 4px;">0</span>
@@ -414,6 +414,6 @@
     <script src="js/target-goal.js?v=20261216_goal4"></script>
     <script src="js/admin-utils.js?v=20261216_goal2"></script>
     <script src="js/admin-manage-modal.js?v=20261216_goal"></script>
-    <script src="js/admin-applications.js?v=20261226_newapp"></script>
+    <script src="js/admin-applications.js?v=20261226_tab"></script>
 </body>
 </html>

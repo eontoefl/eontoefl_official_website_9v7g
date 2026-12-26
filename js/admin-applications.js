@@ -44,7 +44,7 @@ async function retryAnalysis(appId, btnEl) {
 let selectedIds = new Set();
 const itemsPerPage = 20;
 let currentPage = 1;
-let currentAppTypeTab = 'all'; // 'all' | 'challenge' | 'book_only'
+let currentAppTypeTab = 'challenge'; // 'all' | 'challenge' | 'book_only' (메뉴로 들어오면 내벨업챌린지 탭부터, 주소에 #탭이 있으면 그 탭)
 let bookProgressCache = {};  // user_id → { book_id: progressRow } (책별)
 let bookMemoCountCache = {}; // user_id → { book_id: count } (책별)
 let introBookMeta = {};      // book_id → { track:'regular'|'australia', total_pages }
