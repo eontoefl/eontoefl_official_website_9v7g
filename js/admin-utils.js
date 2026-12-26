@@ -380,17 +380,13 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 /**
- * 네비게이션 '신청서 관리' 옆 빨간 숫자: 새로 들어왔는데 개별분석을 아직 안 보낸 신청서 수
+ * 네비게이션 '신청서 관리' 옆 빨간 숫자: 개별분석을 아직 안 보낸 신청서 수(신청일과 상관없이 전부)
  *  - 셈: 신청서 관리 목록의 '분석 생성 중·생성 멈춤·검토 대기'와 같은 기준(getAppStageFilter의 need_analysis·need_review)
  *  - 뺌: 입문서 신청, 삭제, 탈퇴, 환불·중도포기, 발송 예약해 둔 것
- *  - NEW_APPLICATION_BADGE_SINCE 이전에 들어와 분석 없이 남은 옛 신청서는 세지 않는다(숫자가 늘 떠 있는 것 방지)
  */
-const NEW_APPLICATION_BADGE_SINCE = '2026-12-26T00:00:00+09:00';
-
 function isNewApplicationWaiting(app) {
     if (!app || app.application_type === 'book_only') return false;
     if (app.deleted === true || app.deleted === 'true' || app.withdrawn_at) return false;
-    if (new Date(app.created_at).getTime() < new Date(NEW_APPLICATION_BADGE_SINCE).getTime()) return false;
     if (typeof getActiveStop === 'function' && getActiveStop(app, 'challenge')) return false;
     if (app.analysis_alimtalk_scheduled_at && app.analysis_status_pending && app.analysis_content_pending) return false;
     return true;   // 조회 조건에서 이미 '분석 결과나 내용이 빈 것'만 가져온다
@@ -414,7 +410,7 @@ async function updateNavNewApplicationBadge() {
         if (!badge) {
             badge = document.createElement('span');
             badge.id = 'navNewApplicationBadge';
-            badge.title = '개별분석을 아직 안 보낸 새 신청서';
+            badge.title = '개별분석을 아직 안 보낸 신청서';
             badge.style.cssText = 'display:none; background:#ef4444; color:white; font-size:10px; font-weight:700; padding:1px 6px; border-radius:10px; min-width:16px; text-align:center; line-height:16px;';
             link.append(' ', badge);
         }
