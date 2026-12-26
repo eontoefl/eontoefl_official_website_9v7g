@@ -436,6 +436,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // 신청서 데이터 로드
 async function loadApplications() {
+    if (typeof updateNavNewApplicationBadge === 'function') updateNavNewApplicationBadge();   // 상단 메뉴 '신청서 관리' 옆 새 신청서 수(분석을 보내고 창을 닫으면 바로 줄어든다)
     loadFixdayBar();   // 맨 위 픽스데이 진행 줄(열려 있을 때만). 입금 확인·저장 뒤 목록을 다시 읽을 때 숫자도 같이 맞춘다.
     try {
         const result = await supabaseAPI.get('applications', { limit: 1000 });
