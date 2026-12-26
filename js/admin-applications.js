@@ -320,6 +320,50 @@ function getStallStatus(app) {
     return null;
 }
 
+// 입금기한을 관리자가 따로 지정한 학생만: 남은 기간 + 지나간 비율 막대 (자동 24시간 기한은 표시 안 함)
+//  - 막대: 계약 동의 시각 → 지정 기한. 남은 날은 한국 날짜 기준
+//  - 3일 이하 주황, 당일 빨강(남은 시간). 기한이 지나면 getStallStatus의 '진행 중 이탈'이 대신 뜬다
+function getDepositDeadlineBar(app, now = Date.now()) {
+    if (app.application_type === 'book_only' || !app.deposit_deadline_override) return '';
+    if (getPaymentStage(app) !== 'deposit_waiting') return '';
+    const end = new Date(app.deposit_deadline_override).getTime();
+    if (isNaN(end) || end < now) return '';
+
+    const HOUR = 60 * 60 * 1000;
+    const DAY = 24 * HOUR;
+    const kst = new Date(end + 9 * HOUR);   // getUTC*로 읽으면 한국 시각
+    const daysLeft = Math.floor((end + 9 * HOUR) / DAY) - Math.floor((now + 9 * HOUR) / DAY);
+    const dateText = `${kst.getUTCMonth() + 1}/${kst.getUTCDate()}(${'일월화수목금토'[kst.getUTCDay()]})`;
+    const h = kst.getUTCHours();
+    const timeText = `${h >= 21 ? '밤' : h >= 12 ? '오후' : '오전'} ${h % 12 || 12}:${String(kst.getUTCMinutes()).padStart(2, '0')}`;
+
+    let leftText = `${daysLeft}일 남음`, dueText = `${dateText}까지`, color = '#5b4a7d', barColor = '#9480c5';
+    if (daysLeft === 0) {
+        const left = end - now;
+        leftText = left >= HOUR ? `${Math.floor(left / HOUR)}시간 남음` : `${Math.max(1, Math.floor(left / 60000))}분 남음`;
+        dueText = `오늘 ${timeText}`;
+        color = barColor = '#dc2626';
+    } else if (daysLeft <= 3) {
+        color = '#b45309';
+        barColor = '#f59e0b';
+    }
+
+    const start = new Date(app.contract_agreed_at).getTime();
+    const pct = (app.contract_agreed_at && end > start)
+        ? Math.min(100, Math.max(2, Math.round((now - start) / (end - start) * 100)))
+        : 0;
+
+    return `<div style="width:192px; margin-top:4px;" title="지정한 입금기한: ${dateText} ${timeText}">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; white-space:nowrap;">
+            <span style="font-size:13px; font-weight:700; color:${color};">${leftText}</span>
+            <span style="font-size:11px; color:#64748b;">${dueText}</span>
+        </div>
+        <div style="height:6px; border-radius:3px; background:#e2e8f0; overflow:hidden;">
+            <div style="width:${pct}%; height:100%; border-radius:3px; background:${barColor};"></div>
+        </div>
+    </div>`;
+}
+
 // 앱 상태를 필터 카테고리로 분류
 function getAppStageFilter(app) {
     // 입문서 신청은 별도 카테고리
@@ -785,6 +829,7 @@ function displayApplications() {
                             ? `<div style="font-size: 11px; color: #64748b; white-space: nowrap; padding-left: 4px;">${actionMessage.subText}</div>`
                             : ''
                         }
+                        ${stall ? '' : getDepositDeadlineBar(app)}
                         ${actionMessage.correctionBadge
                             ? renderStatusBadge(actionMessage.correctionBadge.color, actionMessage.correctionBadge.text, { icon: actionMessage.correctionBadge.icon })
                             : ''
